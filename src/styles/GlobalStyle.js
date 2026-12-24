@@ -27,11 +27,14 @@ export const GlobalStyle = createGlobalStyle`
 
     body:has(.receipt) {
       background: none;
+      /* An open window makes the page narrower, to leave room for a scrollbar. */
+      width: auto !important;
       overflow: visible !important;
 
       .ant-modal-root, .ant-modal-wrap, .ant-modal, .ant-modal-container, .ant-modal-content {
         position: static !important;
         width: auto !important;
+        max-width: none !important;
         margin: 0 !important;
         padding: 0 !important;
         overflow: visible !important;
@@ -40,7 +43,17 @@ export const GlobalStyle = createGlobalStyle`
       }
     }
 
-    .receipt { margin: 0 !important; }
+    /* Uses the full width of the paper, up to an 80 mm roll. The side margins cover the
+       edges that small printers cannot print on. */
+    .receipt {
+      page: receipt;
+      width: 100% !important;
+      max-width: 80mm !important;
+      margin: 0 !important;
+      padding: 2mm 5mm !important;
+    }
+
+    @page receipt { margin: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {

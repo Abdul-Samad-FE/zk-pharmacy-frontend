@@ -41,6 +41,7 @@ const sale = (extra) => ({
   refunded: '0.00',
   user_name: 'Test Admin',
   business_name: 'ZK Pharmacy',
+  business_phone: '0300 1234567',
   amount_received: '50.00',
   items: [item(1), item(2, { quantity: 1, net_amount: '10.10' })],
   returns: [],
@@ -79,7 +80,12 @@ test('sells a scanned product and one from the list, then shows the receipt', as
   expect(receipt.getByText('Invoice #: 000007')).toBeInTheDocument()
   expect(receipt.getByText('Customer: Samad')).toBeInTheDocument()
   // Two batches of the same product are one line for the customer.
-  expect(receipt.getByText(/3 × .*10\.10/)).toBeInTheDocument()
+  const cells = (role) => receipt.getAllByRole(role).map((cell) => cell.textContent)
+  expect(cells('columnheader')).toEqual(['Qty', 'Name', 'Price', 'Amount'])
+  expect(cells('cell')).toEqual(['3', 'Gloves', '10.10', '30.30'])
+  expect(receipt.getByText('Phone: 0300 1234567')).toBeInTheDocument()
+  expect(receipt.getByText('User: Test Admin')).toBeInTheDocument()
+  expect(receipt.getByText(/does not require a signature or stamp\.$/)).toBeInTheDocument()
   expect(receipt.getByText('Change').nextSibling).toHaveTextContent('19.70')
   const { request_key: key, ...body } = api.requests('POST /sales')[0].body
   expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)

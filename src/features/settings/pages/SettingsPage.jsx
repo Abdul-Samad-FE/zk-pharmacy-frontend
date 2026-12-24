@@ -9,6 +9,7 @@ import { PageHeader } from '../../../components/common/PageHeader'
 import { Panel } from '../../../components/common/Panel'
 import { ErrorState } from '../../../components/feedback/ErrorState'
 import { useServerErrors } from '../../../hooks/useServerErrors'
+import { emptyToNull } from '../../../utils/fields'
 import { useAuth } from '../../auth/AuthContext'
 import { useSettings, useUpdateSettings } from '../hooks/useSettings'
 
@@ -17,6 +18,11 @@ const months = z.number('Enter a number of months').int('Enter whole months')
 const schema = z
   .object({
     business_name: z.string().trim().min(1, 'Enter a name').max(150, 'Name is too long'),
+    business_phone: z
+      .string()
+      .trim()
+      .max(30, 'Use at most 30 characters')
+      .regex(/^(\+?[0-9][0-9 ()-]{4,})?$/, 'Enter a phone number such as 0300 1234567'),
     expiry_warning_months: months.min(2, 'Use at least 2').max(36, 'Use at most 36'),
     expiry_danger_months: months.min(1, 'Use at least 1').max(35, 'Use at most 35'),
   })
@@ -53,6 +59,7 @@ function SettingsForm({ settings }) {
     resolver: zodResolver(schema),
     values: {
       business_name: settings.business_name,
+      business_phone: settings.business_phone ?? '',
       expiry_warning_months: settings.expiry_warning_months,
       expiry_danger_months: settings.expiry_danger_months,
     },
@@ -60,7 +67,7 @@ function SettingsForm({ settings }) {
   const { formError, run } = useServerErrors(form)
 
   const onSubmit = async (values) => {
-    if (await run(() => update.mutateAsync(values))) message.success('Settings saved')
+    if (await run(() => update.mutateAsync(emptyToNull(values)))) message.success('Settings saved')
   }
 
   return (
@@ -77,6 +84,14 @@ function SettingsForm({ settings }) {
           name="business_name"
           label="Business name"
           hint="Printed at the top of receipts. It does not change the application name."
+        >
+          {(field) => <Input {...field} disabled={!canManage} />}
+        </FormField>
+        <FormField
+          control={form.control}
+          name="business_phone"
+          label="Phone number (optional)"
+          hint="Printed on receipts."
         >
           {(field) => <Input {...field} disabled={!canManage} />}
         </FormField>

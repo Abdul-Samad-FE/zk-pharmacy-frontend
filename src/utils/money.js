@@ -9,6 +9,14 @@ export function formatAmount(value) {
   return value == null ? '–' : amountFormat.format(value)
 }
 
+const plainFormat = new Intl.NumberFormat('en-PK', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/** Without the currency, for narrow columns. */
+export const formatPlainAmount = (value) => plainFormat.format(value)
+
 /** An amount as a whole number of paisa, for exact sums. Null if it is not an amount. */
 export function toPaisa(value) {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value ?? '')

@@ -134,6 +134,7 @@ export function fakeApi(overrides = {}) {
     'GET /dashboard/summary': summary,
     'GET /settings': {
       business_name: 'ZK Pharmacy',
+      business_phone: null,
       currency_code: 'PKR',
       timezone: 'Asia/Karachi',
       expiry_warning_months: 6,
