@@ -136,6 +136,25 @@ test('removing an expired batch starts with the right reason and batch', async (
   )
 })
 
+test('added and sold stock have their own tabs with the same filters', async () => {
+  const api = fakeApi({ 'GET /inventory/movements': pageOf(movement(1)) })
+  renderApp('/inventory/movements?kind=damaged&search=Gloves&page=2')
+  const lastParams = () => api.requests('GET /inventory/movements').at(-1).params
+  await userEvent.click(await screen.findByRole('tab', { name: 'Sold Stock' }))
+  await waitFor(() =>
+    expect(lastParams()).toEqual({ group: 'sold', search: 'Gloves', page: 1, page_size: 20 }),
+  )
+  expect(screen.getByLabelText('Search movements')).toHaveValue('Gloves')
+  await userEvent.click(screen.getByLabelText('Filter by reason'))
+  expect(await screen.findByTitle('Returned by customer')).toBeInTheDocument()
+  expect(screen.queryByTitle('Damaged')).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Added Stock' }))
+  await waitFor(() => expect(lastParams()).toMatchObject({ group: 'added', search: 'Gloves' }))
+  await userEvent.click(screen.getByRole('tab', { name: 'All' }))
+  await waitFor(() => expect(lastParams()).not.toHaveProperty('group'))
+})
+
 test('history shows pharmacy time; an entry is cancelled once, with a reason', async () => {
   const api = fakeApi({
     'GET /inventory/movements': pageOf(

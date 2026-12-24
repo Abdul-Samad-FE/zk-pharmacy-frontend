@@ -1,4 +1,4 @@
-import { Button, Select, Tag } from 'antd'
+import { Button, Select, Tabs, Tag } from 'antd'
 import { useState } from 'react'
 
 import { DataTable } from '../../../components/common/DataTable'
@@ -10,23 +10,31 @@ import { useListFilters } from '../../../hooks/useListFilters'
 import { formatDateTime } from '../../../utils/dateTime'
 import { formatChange } from '../../../utils/numbers'
 import { useAuth } from '../../auth/AuthContext'
-import { toOptions } from '../../products/productOptions'
 import { ReverseModal } from '../components/ReverseModal'
 import { useMovements } from '../hooks/useInventory'
-import { batchName, MOVEMENT_KINDS } from '../movementKinds'
+import { batchName, kindOptions, MOVEMENT_GROUPS, MOVEMENT_KINDS } from '../movementKinds'
 
 // Sales are corrected with a return in Sales History.
 const NOT_REVERSIBLE = ['reversal', 'sold', 'sale_return']
 
+const TABS = [
+  { key: 'all', label: 'All' },
+  ...Object.entries(MOVEMENT_GROUPS).map(([key, { label }]) => ({ key, label })),
+]
+
 export function MovementsPage() {
   const { can } = useAuth()
-  const { filters, page, isFiltered, setFilter, setFilters, setPage } = useListFilters(
+  const { filters, page, setFilter, setFilters, setPage } = useListFilters(
+    'group',
     'search',
     'kind',
     'date_from',
     'date_to',
   )
   const movements = useMovements({ ...filters, page, page_size: 20 })
+  const { group, ...otherFilters } = filters
+  const isFiltered = Object.values(otherFilters).some(Boolean)
+  const kinds = MOVEMENT_GROUPS[group]?.kinds ?? Object.keys(MOVEMENT_KINDS)
   const [reversing, setReversing] = useState(null)
 
   const columns = [
@@ -68,6 +76,12 @@ export function MovementsPage() {
         title="Stock Movements"
         description="Every stock change, newest first. A wrong entry can be cancelled, but not edited or deleted."
       />
+      <Tabs
+        activeKey={group || 'all'}
+        items={TABS}
+        // The reasons differ between tabs. The search and the dates stay.
+        onChange={(key) => setFilters({ group: key === 'all' ? '' : key, kind: '' })}
+      />
       <Panel flush>
         <FilterBar
           label="Search movements"
@@ -79,7 +93,7 @@ export function MovementsPage() {
             aria-label="Filter by reason"
             value={filters.kind}
             onChange={(value) => setFilter('kind', value)}
-            options={toOptions(MOVEMENT_KINDS, 'All reasons')}
+            options={[{ value: '', label: 'All reasons' }, ...kindOptions(...kinds)]}
           />
           <DateRangeFilter filters={filters} onChange={setFilters} />
         </FilterBar>

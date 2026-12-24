@@ -13,6 +13,12 @@ export const MOVEMENT_KINDS = {
   reversal: 'Cancellation',
 }
 
+/** Tabs of the stock history, with the reasons in each. The server uses the same groups. */
+export const MOVEMENT_GROUPS = {
+  added: { label: 'Added Stock', kinds: ['received', 'opening', 'returned'] },
+  sold: { label: 'Sold Stock', kinds: ['sold', 'sale_return'] },
+}
+
 export const kindOptions = (...kinds) =>
   kinds.map((value) => ({ value, label: MOVEMENT_KINDS[value] }))
 
