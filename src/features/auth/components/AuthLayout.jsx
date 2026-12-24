@@ -64,7 +64,7 @@ export function AuthLayout({ title, children }) {
       <title>{`${title} | ${APP_NAME}`}</title>
       <BrandPanel>
         <Brand large />
-        <p>Medicine, Surgical and Operation Theatre inventory in one place.</p>
+        <p>Products, expiry dates and stock in one place.</p>
       </BrandPanel>
       <FormPanel>
         <div>

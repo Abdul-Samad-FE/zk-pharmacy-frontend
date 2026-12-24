@@ -2,9 +2,7 @@ import { Menu } from 'antd'
 import {
   ArrowLeftRight,
   Boxes,
-  Building2,
   History,
-  Layers,
   LayoutDashboard,
   Package,
   Settings,
@@ -16,7 +14,6 @@ import { Link, useLocation } from 'react-router'
 import styled from 'styled-components'
 
 import { useAuth } from '../../features/auth/AuthContext'
-import { useActiveDepartments } from '../../features/departments/hooks/useDepartments'
 import { Brand } from '../common/Brand'
 
 const Nav = styled.nav`
@@ -59,19 +56,12 @@ const group = (label, children) => ({ key: label, type: 'group', label, children
 export function Sidebar({ onNavigate }) {
   const { pathname } = useLocation()
   const { can } = useAuth()
-  const departments = useActiveDepartments()
   const allowed = (permission, ...items) => (can(permission) ? items : [])
 
   const items = [
     ...allowed('dashboard.view', item('/', 'Dashboard', LayoutDashboard)),
     group('Inventory', [
       ...allowed('products.view', item('/inventory/products', 'Products', Package)),
-      ...allowed(
-        'departments.view',
-        ...(departments.data?.items ?? []).map((department) =>
-          item(`/inventory/departments/${department.code}`, department.name, Layers),
-        ),
-      ),
       ...allowed(
         'inventory.view',
         item('/inventory/stock', 'Stock Overview', Boxes),
@@ -85,7 +75,6 @@ export function Sidebar({ onNavigate }) {
     group('Administration', [
       ...allowed('users.view', item('/admin/users', 'Users', Users)),
       ...allowed('roles.view', item('/admin/roles', 'Roles & Permissions', ShieldCheck)),
-      ...allowed('departments.view', item('/admin/departments', 'Departments', Building2)),
       ...allowed('settings.view', item('/admin/settings', 'Settings', Settings)),
     ]),
   ].filter((entry) => entry.type !== 'group' || entry.children.length > 0)

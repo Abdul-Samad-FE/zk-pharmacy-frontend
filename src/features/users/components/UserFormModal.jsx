@@ -20,7 +20,7 @@ export function UserFormModal({ user, isSelf = false, onClose }) {
     defaultValues: {
       full_name: user?.full_name ?? '',
       email: user?.email ?? '',
-      role_ids: user?.roles.map((role) => role.id) ?? [],
+      role_id: user?.role.id,
       ...(!user && { username: '', password: '' }),
     },
   })
@@ -28,8 +28,8 @@ export function UserFormModal({ user, isSelf = false, onClose }) {
 
   const onSubmit = async (values) => {
     const body = { ...values, email: values.email || null }
-    // The API refuses any change to your own roles.
-    if (isSelf) delete body.role_ids
+    // The API refuses any change to your own role.
+    if (isSelf) delete body.role_id
     const saved = await run(() =>
       user ? update.mutateAsync({ id: user.id, ...body }) : create.mutateAsync(body),
     )
@@ -67,17 +67,15 @@ export function UserFormModal({ user, isSelf = false, onClose }) {
         </FormField>
         <FormField
           control={form.control}
-          name="role_ids"
-          label="Roles"
-          hint={isSelf ? 'You cannot change your own roles.' : undefined}
+          name="role_id"
+          label="User type"
+          hint={isSelf ? 'You cannot change your own user type.' : undefined}
         >
           {(field) => (
             <Select
               {...field}
-              mode="multiple"
               disabled={isSelf}
               loading={roles.isPending}
-              optionFilterProp="label"
               options={(roles.data ?? []).map((role) => ({ value: role.id, label: role.name }))}
             />
           )}

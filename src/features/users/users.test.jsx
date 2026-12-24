@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import { failure, fakeApi, pageOf } from '../../test/fakeApi'
 import { renderApp } from '../../test/renderApp'
 
-const role = { id: 4, code: 'CASHIER', name: 'Cashier' }
+const role = { id: 4, code: 'DOCTOR', name: 'Doctor' }
 const person = (id, name, extra) => ({
   id,
   username: name.toLowerCase(),
@@ -14,7 +14,7 @@ const person = (id, name, extra) => ({
   is_active: true,
   must_change_password: false,
   last_login_at: null,
-  roles: [role],
+  role,
   can_edit: true,
   ...extra,
 })
@@ -64,17 +64,17 @@ test('a duplicate username is shown next to the field', async () => {
   await userEvent.type(dialog.getByLabelText('Username'), 'staff')
   await userEvent.type(dialog.getByLabelText('Temporary password'), 'temporary-pass')
   await userEvent.click(dialog.getByRole('button', { name: /Create user/ }))
-  expect(await dialog.findByText('Choose at least one role')).toBeInTheDocument()
+  expect(await dialog.findByText('Choose a user type')).toBeInTheDocument()
 
-  await userEvent.click(dialog.getByLabelText('Roles'))
-  await userEvent.click(await screen.findByTitle('Cashier', { selector: '.ant-select-item' }))
+  await userEvent.click(dialog.getByLabelText('User type'))
+  await userEvent.click(await screen.findByTitle('Doctor', { selector: '.ant-select-item' }))
   await userEvent.click(dialog.getByRole('button', { name: /Create user/ }))
   expect(await dialog.findByText(message)).toBeInTheDocument()
   expect(api.requests('POST /users')[0].body).toEqual({
     full_name: 'New Person',
     username: 'staff',
     email: null,
-    role_ids: [4],
+    role_id: 4,
     password: 'temporary-pass',
   })
 })

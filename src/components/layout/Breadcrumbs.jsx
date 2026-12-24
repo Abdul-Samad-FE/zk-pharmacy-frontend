@@ -12,7 +12,7 @@ export function Breadcrumbs() {
       items={[
         { title: <Link to="/">Dashboard</Link> },
         { title: group },
-        { title: typeof title === 'function' ? title(match.params) : title },
+        { title: title },
       ]}
     />
   )

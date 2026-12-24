@@ -1,0 +1,101 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test } from 'vitest'
+
+import { adminUser, failure, fakeApi, pageOf, product, session } from '../../test/fakeApi'
+import { renderApp } from '../../test/renderApp'
+import { formatDate } from '../../utils/dateTime'
+import { formatAmount } from '../../utils/money'
+
+const rowOf = async (name) =>
+  within((await screen.findByText(name, { selector: 'td' })).closest('tr'))
+
+test('amounts and dates are formatted without changing them', () => {
+  expect(formatAmount('9999999999.99')).toMatch(/9,999,999,999\.99$/)
+  expect(formatDate('2027-03-24')).toBe('24 Mar 2027')
+})
+
+test('each product shows its type and expiry status in words', async () => {
+  fakeApi({
+    'GET /products': pageOf(
+      product(1, 'Gloves'),
+      product(2, 'Syrup', { product_type: 'other', expiry_status: 'warning' }),
+      product(3, 'Drops', { product_type: 'other', expiry_status: 'danger' }),
+      product(4, 'Tablets', { product_type: 'other', expiry_status: 'expired' }),
+      product(5, 'Scissors', { expiry_date: null, expiry_status: 'no_date' }),
+    ),
+  })
+  renderApp('/inventory/products')
+  expect((await rowOf('Gloves')).getByText('Normal')).toBeInTheDocument()
+  expect((await rowOf('Gloves')).getByText('Surgical')).toBeInTheDocument()
+  expect((await rowOf('Syrup')).getByText('Warning')).toBeInTheDocument()
+  expect((await rowOf('Syrup')).getByText('Other')).toBeInTheDocument()
+  expect((await rowOf('Drops')).getByText('Danger')).toBeInTheDocument()
+  expect((await rowOf('Tablets')).getByText('Expired')).toBeInTheDocument()
+  expect((await rowOf('Scissors')).getByText('No expiry date')).toBeInTheDocument()
+})
+
+test('filters in the address are sent to the API', async () => {
+  const api = fakeApi()
+  renderApp('/inventory/products?expiry_status=danger&product_type=other')
+  await screen.findByText('Surgical gloves')
+  expect(api.requests('GET /products')[0].params).toEqual({
+    expiry_status: 'danger',
+    product_type: 'other',
+    page: 1,
+    page_size: 20,
+  })
+})
+
+test('a doctor sees products but no way to change them', async () => {
+  const doctor = { ...adminUser, role: 'Doctor', permissions: ['products.view'] }
+  fakeApi({ 'POST /auth/refresh': session(doctor) })
+  renderApp('/inventory/products')
+  expect((await rowOf('Surgical gloves')).queryAllByRole('button')).toHaveLength(0)
+  expect(screen.queryByRole('button', { name: /New product/ })).not.toBeInTheDocument()
+})
+
+test('adds a product, keeping the price as exact text', async () => {
+  const message = 'Another product already uses this SKU.'
+  const api = fakeApi({
+    'POST /products': failure(409, 'conflict', message, [{ field: 'body.sku', message }]),
+  })
+  renderApp('/inventory/products')
+  await userEvent.click(await screen.findByRole('button', { name: /New product/ }))
+  const dialog = within(await screen.findByRole('dialog'))
+  const save = () => userEvent.click(dialog.getByRole('button', { name: /Add product/ }))
+  await save()
+  expect(await dialog.findByText('Choose a type')).toBeInTheDocument()
+  expect(dialog.getByText('Enter the selling price')).toBeInTheDocument()
+
+  await userEvent.type(dialog.getByLabelText('Product name'), 'Bandage')
+  await userEvent.click(dialog.getByLabelText('Surgical'))
+  await userEvent.type(dialog.getByLabelText('SKU'), 'BND-1')
+  await userEvent.type(dialog.getByLabelText('Selling price'), '9999999999.99')
+  await userEvent.type(dialog.getByLabelText('Expiry date'), '24 Mar 2027{Enter}')
+  await save()
+  expect(await dialog.findByText(message)).toBeInTheDocument()
+  expect(api.requests('POST /products')[0].body).toEqual({
+    name: 'Bandage',
+    product_type: 'surgical',
+    sku: 'BND-1',
+    barcode: null,
+    expiry_date: '2027-03-24',
+    purchase_price: null,
+    selling_price: '9999999999.99',
+    minimum_stock: 0,
+    description: null,
+  })
+})
+
+test('deactivation asks first', async () => {
+  const api = fakeApi({ 'PATCH /products/1': product(1, 'Surgical gloves', { is_active: false }) })
+  renderApp('/inventory/products')
+  await userEvent.click((await rowOf('Surgical gloves')).getByRole('button', { name: 'Deactivate' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(api.requests('PATCH /products/1')).toHaveLength(0)
+  await userEvent.click(dialog.getByRole('button', { name: 'Deactivate' }))
+  await waitFor(() =>
+    expect(api.requests('PATCH /products/1')[0].body).toEqual({ is_active: false }),
+  )
+})

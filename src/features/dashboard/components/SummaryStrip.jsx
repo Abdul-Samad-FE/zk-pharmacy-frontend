@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import styled from 'styled-components'
 
 const Grid = styled.dl`
@@ -33,6 +34,21 @@ const Grid = styled.dl`
     line-height: 1.3;
   }
 
+  dd a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  dd.warning {
+    color: #b45309;
+  }
+
+  dd.danger {
+    color: ${({ theme }) => theme.color.danger};
+  }
+
   dd.unavailable {
     color: ${({ theme }) => theme.color.textSecondary};
     font-size: 14px;
@@ -45,13 +61,13 @@ const Grid = styled.dl`
 export function SummaryStrip({ figures }) {
   return (
     <Grid>
-      {figures.map(({ label, value }) => (
+      {figures.map(({ label, value, tone, to }) => (
         <div key={label}>
           <dt>{label}</dt>
           {value === undefined ? (
             <dd className="unavailable">Not available yet</dd>
           ) : (
-            <dd>{value}</dd>
+            <dd className={value > 0 ? tone : undefined}>{to ? <Link to={to}>{value}</Link> : value}</dd>
           )}
         </div>
       ))}

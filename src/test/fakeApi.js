@@ -4,8 +4,8 @@ import { apiClient } from '../services/apiClient'
 
 const permissions = [
   'dashboard.view',
-  'departments.view',
   'products.view',
+  'products.manage',
   'inventory.view',
   'users.view',
   'users.manage',
@@ -21,7 +21,7 @@ export const adminUser = {
   full_name: 'Test Admin',
   email: null,
   must_change_password: false,
-  roles: ['Super Admin'],
+  role: 'Super Admin',
   permissions,
 }
 
@@ -38,16 +38,33 @@ export const failure = (status, code, message, details = []) => ({
   data: { error: { code, message, details, request_id: 'req-1' } },
 })
 
-const department = (id, code, name) => ({
+export const product = (id, name, extra) => ({
   id,
-  code,
   name,
-  description: `${name} description`,
-  tracks_batches: code === 'MED',
-  tracks_expiry: code === 'MED',
+  sku: `SKU-${id}`,
+  barcode: null,
+  product_type: 'surgical',
+  expiry_date: '2030-01-31',
+  expiry_status: 'normal',
+  purchase_price: null,
+  selling_price: '150.50',
+  minimum_stock: 0,
+  description: null,
   is_active: true,
-  updated_at: '2026-01-01T20:30:00Z',
+  ...extra,
 })
+
+export const summary = {
+  total_products: 12,
+  surgical_products: 5,
+  other_products: 7,
+  expiry_warning: 3,
+  expiry_danger: 2,
+  expired: 1,
+  expiring_products: [
+    product(9, 'Old gauze', { expiry_date: '2020-01-01', expiry_status: 'expired' }),
+  ],
+}
 
 /**
  * Replaces the network under the real API client, so its interceptors are tested too.
@@ -59,11 +76,8 @@ export function fakeApi(overrides = {}) {
   const handlers = {
     'POST /auth/refresh': session(),
     'GET /health/ready': { status: 'ok' },
-    'GET /departments': pageOf(
-      department(1, 'MED', 'Medicine'),
-      department(2, 'SUR', 'Surgical'),
-      department(3, 'OT', 'OT'),
-    ),
+    'GET /dashboard/summary': summary,
+    'GET /products': pageOf(product(1, 'Surgical gloves')),
     ...overrides,
   }
   apiClient.defaults.adapter = async (config) => {

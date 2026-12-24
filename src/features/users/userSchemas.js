@@ -5,7 +5,7 @@ import { newPassword } from '../auth/authSchemas'
 const profile = {
   full_name: z.string().trim().min(1, 'Enter the full name').max(150, 'Name is too long'),
   email: z.union([z.literal(''), z.email('Enter a valid email address')]),
-  role_ids: z.array(z.number()).min(1, 'Choose at least one role'),
+  role_id: z.number('Choose a user type'),
 }
 
 export const editUserSchema = z.object(profile)

@@ -80,11 +80,7 @@ export function UsersPage() {
     { title: 'Name', dataIndex: 'full_name' },
     { title: 'Username', dataIndex: 'username' },
     { title: 'Email', dataIndex: 'email', render: (email) => email ?? '–' },
-    {
-      title: 'Roles',
-      dataIndex: 'roles',
-      render: (items) => items.map((role) => role.name).join(', ') || 'No role',
-    },
+    { title: 'User type', dataIndex: 'role', render: (role) => role.name },
     { title: 'Status', dataIndex: 'is_active', render: (active) => <StatusTag active={active} /> },
     {
       title: 'Last sign-in',
@@ -124,11 +120,11 @@ export function UsersPage() {
           />
           {canManage && (
             <Select
-              aria-label="Filter by role"
+              aria-label="Filter by user type"
               value={filters.role_id}
               onChange={(value) => setFilter('role_id', value)}
               options={[
-                { value: '', label: 'All roles' },
+                { value: '', label: 'All user types' },
                 ...(roles.data ?? []).map((role) => ({ value: String(role.id), label: role.name })),
               ]}
             />

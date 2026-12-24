@@ -7,9 +7,7 @@ import { RequireAuth } from '../../features/auth/components/RequireAuth'
 import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { DashboardPage } from '../../features/dashboard/pages/DashboardPage'
-import { DepartmentName } from '../../features/departments/components/DepartmentName'
-import { DepartmentInventoryPage } from '../../features/departments/pages/DepartmentInventoryPage'
-import { DepartmentsPage } from '../../features/departments/pages/DepartmentsPage'
+import { ProductsPage } from '../../features/products/pages/ProductsPage'
 import { RolesPage } from '../../features/roles/pages/RolesPage'
 import { SettingsPage } from '../../features/settings/pages/SettingsPage'
 import { UsersPage } from '../../features/users/pages/UsersPage'
@@ -40,13 +38,7 @@ export const routes = [
             element: <DashboardPage />,
             handle: { title: 'Dashboard', permission: 'dashboard.view' },
           },
-          page(
-            'inventory/departments/:code',
-            ({ code }) => <DepartmentName code={code} />,
-            'departments.view',
-            <DepartmentInventoryPage />,
-            'Inventory',
-          ),
+          page('inventory/products', 'Products', 'products.view', <ProductsPage />, 'Inventory'),
           ...plannedModules.map((module) =>
             page(
               module.path,
@@ -58,13 +50,6 @@ export const routes = [
           ),
           page('admin/users', 'Users', 'users.view', <UsersPage />, 'Administration'),
           page('admin/roles', 'Roles & Permissions', 'roles.view', <RolesPage />, 'Administration'),
-          page(
-            'admin/departments',
-            'Departments',
-            'departments.view',
-            <DepartmentsPage />,
-            'Administration',
-          ),
           page('admin/settings', 'Settings', 'settings.view', <SettingsPage />, 'Administration'),
           { path: '*', element: <NotFound />, handle: { title: 'Page not found' } },
         ],

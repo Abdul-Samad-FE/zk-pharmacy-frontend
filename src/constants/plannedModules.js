@@ -1,18 +1,6 @@
 /** Screens that exist in the navigation but are not built yet. */
 export const plannedModules = [
   {
-    path: 'inventory/products',
-    group: 'Inventory',
-    title: 'Products',
-    permission: 'products.view',
-    phase: 'Phase 3',
-    features: [
-      'Create, edit, activate and deactivate products',
-      'SKU and barcode lookup',
-      'Filter by department, category and status',
-    ],
-  },
-  {
     path: 'inventory/stock',
     group: 'Inventory',
     title: 'Stock Overview',
@@ -32,7 +20,7 @@ export const plannedModules = [
     phase: 'Phase 4',
     features: [
       'Complete, unalterable movement history',
-      'Filter by date range, department, product and batch',
+      'Filter by date range, product and batch',
     ],
   },
   { path: 'sales', group: 'Operations', title: 'Sales', comingSoon: true },

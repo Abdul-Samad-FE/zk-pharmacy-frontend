@@ -10,16 +10,7 @@ export async function fetchPermissions(signal) {
   return data
 }
 
-export async function createRole(values) {
-  const { data } = await apiClient.post('/roles', values)
-  return data
-}
-
 export async function updateRole({ id, ...values }) {
   const { data } = await apiClient.patch(`/roles/${id}`, values)
   return data
-}
-
-export async function deleteRole(id) {
-  await apiClient.delete(`/roles/${id}`)
 }

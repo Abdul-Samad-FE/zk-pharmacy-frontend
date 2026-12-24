@@ -14,7 +14,6 @@ const role = (id, name, extra) => ({
   code: name.toUpperCase(),
   name,
   description: null,
-  is_system: true,
   can_edit: true,
   user_count: 2,
   permissions: [],
@@ -23,12 +22,12 @@ const role = (id, name, extra) => ({
 
 test('edits permissions, but cannot grant one the user lacks', async () => {
   const api = fakeApi({
-    'GET /roles': pageOf(role(1, 'Super Admin', { can_edit: false }), role(4, 'Cashier')),
+    'GET /roles': pageOf(role(1, 'Super Admin', { can_edit: false }), role(4, 'Doctor')),
     'GET /permissions': permissions,
-    'PATCH /roles/4': role(4, 'Cashier'),
+    'PATCH /roles/4': role(4, 'Doctor'),
   })
   renderApp('/admin/roles')
-  await screen.findByText('Cashier', { selector: 'td' })
+  await screen.findByText('Doctor', { selector: 'td' })
   const rows = screen.getAllByRole('row')
   const buttons = rows.flatMap((row) => within(row).queryAllByRole('button'))
   expect(buttons.map((button) => button.textContent)).toEqual(['View', 'Edit'])
@@ -40,7 +39,6 @@ test('edits permissions, but cannot grant one the user lacks', async () => {
   await userEvent.click(drawer.getByRole('button', { name: 'Save changes' }))
   await waitFor(() =>
     expect(api.requests('PATCH /roles/4')[0].body).toEqual({
-      name: 'Cashier',
       description: null,
       permissions: ['users.view'],
     }),

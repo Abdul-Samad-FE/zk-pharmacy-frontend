@@ -13,3 +13,16 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
 export function formatDateTime(value) {
   return value ? dateTimeFormat.format(new Date(value)) : '–'
 }
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  // A calendar date has no timezone, so it is read and shown as UTC to stay unchanged.
+  timeZone: 'UTC',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+})
+
+/** Format a plain API date such as 2027-03-24. */
+export function formatDate(value) {
+  return dateFormat.format(new Date(`${value}T00:00:00Z`))
+}

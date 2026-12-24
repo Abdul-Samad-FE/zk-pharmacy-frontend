@@ -8,13 +8,12 @@ import { Form, FormField } from '../../../components/common/Form'
 import { ErrorState } from '../../../components/feedback/ErrorState'
 import { useServerErrors } from '../../../hooks/useServerErrors'
 import { useAuth } from '../../auth/AuthContext'
-import { useCreateRole, usePermissions, useUpdateRole } from '../hooks/useRoles'
+import { usePermissions, useUpdateRole } from '../hooks/useRoles'
 import { PermissionPicker } from './PermissionPicker'
 
 const FORM_ID = 'role-form'
 
 const roleSchema = z.object({
-  name: z.string().trim().min(2, 'Use at least 2 characters').max(100, 'Name is too long'),
   description: z.string().trim().max(500, 'Description is too long'),
   permissions: z.array(z.string()),
 })
@@ -25,31 +24,26 @@ const Heading = styled.h3`
   font-weight: 600;
 `
 
-/** Shows a role, or creates one when `role` is absent. Mount it only while it is open. */
+/** Shows a role and, for those allowed, changes what it can do. */
 export function RoleDrawer({ role, onClose }) {
   const { can } = useAuth()
   const { message } = App.useApp()
   const permissions = usePermissions()
-  const create = useCreateRole()
   const update = useUpdateRole()
-  const readOnly = !can('roles.manage') || (role && !role.can_edit)
+  const readOnly = !can('roles.manage') || !role.can_edit
   const form = useForm({
     resolver: zodResolver(roleSchema),
     defaultValues: {
-      name: role?.name ?? '',
-      description: role?.description ?? '',
-      permissions: role?.permissions ?? [],
+      description: role.description ?? '',
+      permissions: role.permissions ?? [],
     },
   })
   const { formError, run } = useServerErrors(form)
 
   const onSubmit = async (values) => {
     const body = { ...values, description: values.description || null }
-    const saved = await run(() =>
-      role ? update.mutateAsync({ id: role.id, ...body }) : create.mutateAsync(body),
-    )
-    if (saved) {
-      message.success(role ? 'Role updated' : 'Role created')
+    if (await run(() => update.mutateAsync({ id: role.id, ...body }))) {
+      message.success('Role updated')
       onClose()
     }
   }
@@ -58,9 +52,9 @@ export function RoleDrawer({ role, onClose }) {
     <Drawer
       open
       size={520}
-      title={role?.name ?? 'New role'}
+      title={role.name}
       onClose={onClose}
-      mask={{ closable: Boolean(readOnly) }}
+      mask={{ closable: readOnly }}
       footer={
         !readOnly && (
           <Button
@@ -69,15 +63,12 @@ export function RoleDrawer({ role, onClose }) {
             form={FORM_ID}
             loading={form.formState.isSubmitting}
           >
-            {role ? 'Save changes' : 'Create role'}
+            Save changes
           </Button>
         )
       }
     >
       <Form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)} error={formError}>
-        <FormField control={form.control} name="name" label="Name">
-          {(field) => <Input {...field} disabled={readOnly} />}
-        </FormField>
         <FormField control={form.control} name="description" label="Description">
           {(field) => <Input.TextArea {...field} rows={2} disabled={readOnly} />}
         </FormField>

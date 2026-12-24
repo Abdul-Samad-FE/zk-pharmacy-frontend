@@ -80,7 +80,7 @@ export function TopBar({ onOpenMenu }) {
             {
               key: 'user',
               type: 'group',
-              label: `${user.full_name} (${user.roles.join(', ') || 'no role'})`,
+              label: `${user.full_name} (${user.role})`,
             },
             { type: 'divider' },
             {
