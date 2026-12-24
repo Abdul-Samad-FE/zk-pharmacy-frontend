@@ -38,6 +38,7 @@ export const antdTheme = {
     Table: { headerBg: '#EDF3F6', headerColor: color.text, cellPaddingBlockSM: 9 },
     // Bordered inputs need more contrast than dividers do.
     Input: { colorBorder: '#A9B8C3' },
+    InputNumber: { colorBorder: '#A9B8C3' },
     Select: { colorBorder: '#A9B8C3' },
   },
 }

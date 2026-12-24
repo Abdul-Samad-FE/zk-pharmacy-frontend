@@ -1,9 +1,11 @@
 import { Drawer } from 'antd'
 import { useState } from 'react'
-import { Outlet, ScrollRestoration } from 'react-router'
+import { Outlet, ScrollRestoration, useMatches } from 'react-router'
 import styled from 'styled-components'
 
+import { useAuth } from '../../features/auth/AuthContext'
 import { tokens } from '../../styles/tokens'
+import { Forbidden } from '../feedback/Forbidden'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 
@@ -53,6 +55,8 @@ const SkipLink = styled.a`
 
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { can } = useAuth()
+  const permission = useMatches().at(-1)?.handle?.permission
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -75,7 +79,7 @@ export function AppShell() {
       <Content>
         <TopBar onOpenMenu={() => setMenuOpen(true)} />
         <Main id="main" tabIndex={-1}>
-          <Outlet />
+          {can(permission) ? <Outlet /> : <Forbidden />}
         </Main>
       </Content>
       <ScrollRestoration />

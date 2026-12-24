@@ -15,6 +15,7 @@ import {
 import { Link, useLocation } from 'react-router'
 import styled from 'styled-components'
 
+import { useAuth } from '../../features/auth/AuthContext'
 import { useActiveDepartments } from '../../features/departments/hooks/useDepartments'
 import { Brand } from '../common/Brand'
 
@@ -57,29 +58,37 @@ const group = (label, children) => ({ key: label, type: 'group', label, children
 
 export function Sidebar({ onNavigate }) {
   const { pathname } = useLocation()
+  const { can } = useAuth()
   const departments = useActiveDepartments()
+  const allowed = (permission, ...items) => (can(permission) ? items : [])
 
   const items = [
-    item('/', 'Dashboard', LayoutDashboard),
+    ...allowed('dashboard.view', item('/', 'Dashboard', LayoutDashboard)),
     group('Inventory', [
-      item('/inventory/products', 'Products', Package),
-      ...(departments.data?.items ?? []).map((department) =>
-        item(`/inventory/departments/${department.code}`, department.name, Layers),
+      ...allowed('products.view', item('/inventory/products', 'Products', Package)),
+      ...allowed(
+        'departments.view',
+        ...(departments.data?.items ?? []).map((department) =>
+          item(`/inventory/departments/${department.code}`, department.name, Layers),
+        ),
       ),
-      item('/inventory/stock', 'Stock Overview', Boxes),
-      item('/inventory/movements', 'Stock Movements', ArrowLeftRight),
+      ...allowed(
+        'inventory.view',
+        item('/inventory/stock', 'Stock Overview', Boxes),
+        item('/inventory/movements', 'Stock Movements', ArrowLeftRight),
+      ),
     ]),
     group('Operations', [
       item('/sales', 'Sales', ShoppingCart, true),
       item('/sales/history', 'Sales History', History, true),
     ]),
     group('Administration', [
-      item('/admin/users', 'Users', Users),
-      item('/admin/roles', 'Roles & Permissions', ShieldCheck),
-      item('/admin/departments', 'Departments', Building2),
-      item('/admin/settings', 'Settings', Settings),
+      ...allowed('users.view', item('/admin/users', 'Users', Users)),
+      ...allowed('roles.view', item('/admin/roles', 'Roles & Permissions', ShieldCheck)),
+      ...allowed('departments.view', item('/admin/departments', 'Departments', Building2)),
+      ...allowed('settings.view', item('/admin/settings', 'Settings', Settings)),
     ]),
-  ]
+  ].filter((entry) => entry.type !== 'group' || entry.children.length > 0)
 
   return (
     <Nav aria-label="Main">

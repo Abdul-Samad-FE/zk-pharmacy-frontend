@@ -1,8 +1,9 @@
-import { Button, Dropdown, Popover } from 'antd'
+import { App, Button, Dropdown, Popover } from 'antd'
 import { Bell, CircleUserRound, Menu as MenuIcon } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import styled from 'styled-components'
 
+import { useAuth } from '../../features/auth/AuthContext'
 import { EmptyState } from '../feedback/EmptyState'
 import { Breadcrumbs } from './Breadcrumbs'
 
@@ -36,6 +37,17 @@ const MenuButton = styled(Button)`
 
 export function TopBar({ onOpenMenu }) {
   const navigate = useNavigate()
+  const { user, signOut } = useAuth()
+  const { message } = App.useApp()
+
+  const handleSignOut = async () => {
+    try {
+      await signOut()
+    } catch {
+      message.error('You are still signed in: the server could not be reached. Try again.')
+    }
+  }
+
   return (
     <Bar>
       <MenuButton
@@ -65,9 +77,18 @@ export function TopBar({ onOpenMenu }) {
         placement="bottomRight"
         menu={{
           items: [
-            { key: 'status', label: 'Not signed in', disabled: true },
+            {
+              key: 'user',
+              type: 'group',
+              label: `${user.full_name} (${user.roles.join(', ') || 'no role'})`,
+            },
             { type: 'divider' },
-            { key: 'login', label: 'Go to sign-in page', onClick: () => navigate('/login') },
+            {
+              key: 'password',
+              label: 'Change password',
+              onClick: () => navigate('/account/password'),
+            },
+            { key: 'sign-out', label: 'Sign out', onClick: handleSignOut },
           ],
         }}
       >

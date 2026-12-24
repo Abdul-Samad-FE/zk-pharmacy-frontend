@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import { PageHeader } from '../../../components/common/PageHeader'
 import { Panel } from '../../../components/common/Panel'
 import { EmptyState } from '../../../components/feedback/EmptyState'
+import { useAuth } from '../../auth/AuthContext'
 import { useActiveDepartments } from '../../departments/hooks/useDepartments'
 import { DepartmentSummary } from '../components/DepartmentSummary'
 import { SummaryStrip } from '../components/SummaryStrip'
@@ -19,6 +20,7 @@ const Widgets = styled.div`
 `
 
 export function DashboardPage() {
+  const { can } = useAuth()
   const departments = useActiveDepartments()
   // Values stay undefined until the product and inventory endpoints exist.
   const figures = [
@@ -39,9 +41,11 @@ export function DashboardPage() {
       />
       <SummaryStrip figures={figures} />
       <Widgets>
-        <Panel title="Inventory by department" flush>
-          <DepartmentSummary />
-        </Panel>
+        {can('departments.view') && (
+          <Panel title="Inventory by department" flush>
+            <DepartmentSummary />
+          </Panel>
+        )}
         <Panel title="Low-stock products" flush>
           <EmptyState title="No stock data yet" hint="Needs products and stock levels." />
         </Panel>
@@ -52,7 +56,7 @@ export function DashboardPage() {
           <EmptyState title="No movements yet" hint="Needs opening stock or an adjustment." />
         </Panel>
         <Panel title="Recent system activity" flush>
-          <EmptyState title="Not available yet" hint="Shown to authorized users after sign-in is added." />
+          <EmptyState title="Not available yet" hint="Activity is being recorded. The report comes with reporting." />
         </Panel>
       </Widgets>
     </>

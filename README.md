@@ -2,7 +2,7 @@
 
 React 19, Vite, Ant Design 6, styled-components and TanStack Query.
 
-**Status: Phase 1 (foundation).** The application shell, theme, sign-in screen, dashboard layout and read-only department list work. Sign-in is not connected yet.
+**Status: Phase 2.** Sign-in, password change, users, roles and permissions, settings and a read-only department list work. Product and stock screens do not exist yet.
 
 ## Setup
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Start the backend on port 8000 first; the dev server forwards `/api` to it. No `.env` file is needed for local development.
+Open http://localhost:5173. Start the backend on port 8000 first; the dev server forwards `/api` to it. Use `localhost`, not `127.0.0.1`: the API accepts sign-in only from the exact address in its `FRONTEND_URL`. No `.env` file is needed for local development.
 
 | Command | Purpose |
 |---|---|
@@ -25,6 +25,10 @@ Open http://localhost:5173. Start the backend on port 8000 first; the dev server
 ## Configuration
 
 `VITE_API_BASE_URL` (default `/api/v1`) is read at build time. Set it to the full API URL when the API is on another domain. Values starting with `VITE_` are public.
+
+## Sign-in
+
+The JWT access token stays in memory (`src/services/apiClient.js`) and is never written to browser storage. When it expires, the client renews it once with the HttpOnly refresh cookie and repeats the request. `useAuth()` gives the current user and `can('permission')`. Hiding a button is only a convenience: the API makes the decision.
 
 ## Structure
 

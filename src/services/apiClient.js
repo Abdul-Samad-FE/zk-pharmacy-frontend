@@ -15,6 +15,7 @@ export class ApiError extends Error {
 }
 
 export function toApiError(error) {
+  if (error instanceof ApiError) return error
   const { response } = error
   const body = response?.data?.error
   if (body?.message) {
@@ -55,9 +56,68 @@ export function requireJson(response) {
   return response
 }
 
-export const apiClient = axios.create({ baseURL: API_BASE_URL, timeout: 20_000 })
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 20_000,
+  // Sends the HttpOnly refresh cookie when the API is on another subdomain.
+  withCredentials: true,
+})
+
+/*
+ * The JWT access token lives only in this module's memory: never in localStorage or
+ * sessionStorage, where any injected script could read it. After a page reload the
+ * HttpOnly refresh cookie, which scripts cannot read, is exchanged for a new one.
+ */
+let accessToken = null
+let refreshing = null
+const ignore = () => {}
+let handlers = { onRefreshed: ignore, onEnded: ignore }
+
+export function setAccessToken(token) {
+  accessToken = token
+}
+
+/**
+ * `onRefreshed(user)` runs after each token refresh, with current roles and permissions.
+ * `onEnded()` runs when the server no longer accepts this session.
+ */
+export function setSessionHandlers({ onRefreshed = ignore, onEnded = ignore } = {}) {
+  handlers = { onRefreshed, onEnded }
+}
+
+/** Get a new access token. Simultaneous callers share one request. */
+export function refreshSession() {
+  refreshing ??= apiClient
+    .post('/auth/refresh', null, { isAuthCall: true })
+    .then(({ data }) => {
+      setAccessToken(data.access_token)
+      handlers.onRefreshed(data.user)
+      return data
+    })
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
 
 apiClient.interceptors.request.use(dropEmptyParams)
-apiClient.interceptors.response.use(requireJson, (error) =>
-  Promise.reject(axios.isCancel(error) ? error : toApiError(error)),
-)
+apiClient.interceptors.request.use((config) => {
+  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`
+  return config
+})
+
+apiClient.interceptors.response.use(requireJson, async (error) => {
+  if (axios.isCancel(error)) throw error
+  const { config, response } = error
+  const canRetry = response?.status === 401 && config && !config.isAuthCall && !config.isRetry
+  if (!canRetry) throw toApiError(error)
+
+  try {
+    await refreshSession()
+  } catch (refreshError) {
+    // Only a refusal ends the session. A network problem may pass.
+    if (refreshError.status === 401) handlers.onEnded()
+    throw refreshError
+  }
+  return apiClient.request({ ...config, isRetry: true })
+})

@@ -1,28 +1,12 @@
-import { Input, Select } from 'antd'
-import { useSearchParams } from 'react-router'
-import styled from 'styled-components'
-
 import { DataTable } from '../../../components/common/DataTable'
+import { FilterBar } from '../../../components/common/FilterBar'
 import { PageHeader } from '../../../components/common/PageHeader'
 import { Panel } from '../../../components/common/Panel'
+import { StatusFilter } from '../../../components/common/StatusFilter'
 import { StatusTag } from '../../../components/common/StatusTag'
+import { useListFilters } from '../../../hooks/useListFilters'
 import { formatDateTime } from '../../../utils/dateTime'
 import { useDepartments } from '../hooks/useDepartments'
-
-const Filters = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px;
-
-  .search {
-    width: 260px;
-  }
-
-  .status {
-    width: 150px;
-  }
-`
 
 const yesNo = (value) => (value ? 'Yes' : 'No')
 
@@ -37,18 +21,8 @@ const columns = [
 ]
 
 export function DepartmentsPage() {
-  // Filters live in the URL so a filtered view survives a reload and can be shared.
-  const [searchParams, setSearchParams] = useSearchParams()
-  const search = searchParams.get('search') ?? ''
-  const status = searchParams.get('is_active') ?? ''
-  const page = Math.max(1, Number.parseInt(searchParams.get('page'), 10) || 1)
-
-  const update = (changes) => {
-    const next = Object.entries({ search, is_active: status, ...changes })
-    setSearchParams(Object.fromEntries(next.filter(([, value]) => value)))
-  }
-
-  const departments = useDepartments({ search, is_active: status, page, page_size: 20 })
+  const { filters, page, isFiltered, setFilter, setPage } = useListFilters('search', 'is_active')
+  const departments = useDepartments({ ...filters, page, page_size: 20 })
 
   return (
     <>
@@ -57,34 +31,22 @@ export function DepartmentsPage() {
         description="Read-only for now. Editing is added with product management."
       />
       <Panel flush>
-        <Filters>
-          <Input.Search
-            key={search}
-            className="search"
-            allowClear
-            aria-label="Search departments"
-            placeholder="Search by name or code"
-            maxLength={100}
-            defaultValue={search}
-            onSearch={(value) => update({ search: value.trim() })}
+        <FilterBar
+          label="Search departments"
+          placeholder="Search by name or code"
+          search={filters.search}
+          onSearch={(value) => setFilter('search', value)}
+        >
+          <StatusFilter
+            value={filters.is_active}
+            onChange={(value) => setFilter('is_active', value)}
           />
-          <Select
-            className="status"
-            aria-label="Filter by status"
-            value={status}
-            onChange={(value) => update({ is_active: value })}
-            options={[
-              { value: '', label: 'All statuses' },
-              { value: 'true', label: 'Active' },
-              { value: 'false', label: 'Inactive' },
-            ]}
-          />
-        </Filters>
+        </FilterBar>
         <DataTable
           query={departments}
           columns={columns}
-          emptyText={search || status ? 'No departments match these filters' : 'No departments yet'}
-          onPageChange={(value) => update({ page: String(value) })}
+          emptyText={isFiltered ? 'No departments match these filters' : 'No departments yet'}
+          onPageChange={setPage}
         />
       </Panel>
     </>
