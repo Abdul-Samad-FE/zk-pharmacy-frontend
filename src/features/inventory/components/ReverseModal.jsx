@@ -9,7 +9,7 @@ import { useReverseMovement } from '../hooks/useInventory'
 import { MOVEMENT_KINDS } from '../movementKinds'
 import { StockFormModal } from './StockFormModal'
 
-const schema = z.object({ note: optionalText(500).min(1, 'Say why this is reversed') })
+const schema = z.object({ note: optionalText(500).min(1, 'Say why this is cancelled') })
 
 export function ReverseModal({ movement, onClose }) {
   const { message } = App.useApp()
@@ -19,12 +19,13 @@ export function ReverseModal({ movement, onClose }) {
 
   return (
     <StockFormModal
-      title={`Reverse: ${MOVEMENT_KINDS[movement.kind]}, ${movement.product.name}`}
-      okText="Reverse entry"
+      title={`Cancel entry: ${MOVEMENT_KINDS[movement.kind]}, ${movement.product.name}`}
+      okText="Cancel entry"
+      cancelText="Go back"
       danger
       form={form}
       save={(values) => reverse.mutateAsync({ id: movement.id, ...values })}
-      onSaved={() => message.success('Entry reversed')}
+      onSaved={() => message.success('Entry cancelled')}
       onClose={onClose}
     >
       <p>
@@ -33,7 +34,7 @@ export function ReverseModal({ movement, onClose }) {
           : `${units} units will be put back into stock.`}{' '}
         Both entries stay in the history.
       </p>
-      <FormField control={form.control} name="note" label="Why is this being reversed?">
+      <FormField control={form.control} name="note" label="Why is this entry being cancelled?">
         {(field) => <Input.TextArea {...field} rows={2} autoFocus />}
       </FormField>
     </StockFormModal>

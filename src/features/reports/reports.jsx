@@ -168,7 +168,7 @@ export const REPORTS = {
     label: 'Stock changes',
     path: '/reports/movement-summary',
     description:
-      'Units at the start and end of the period, and what changed. Reversed entries are left out.',
+      'Units at the start and end of the period, and what changed. Cancelled entries are left out.',
     emptyText: 'No stock moved in this period',
     get defaultPeriod() {
       return thisMonth()

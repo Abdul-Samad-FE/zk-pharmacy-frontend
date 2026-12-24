@@ -49,11 +49,11 @@ export function MovementsPage() {
             title: 'Actions',
             key: 'actions',
             render: (_, movement) => {
-              if (movement.reversed_by_id) return <Tag>Reversed</Tag>
+              if (movement.reversed_by_id) return <Tag>Cancelled</Tag>
               if (NOT_REVERSIBLE.includes(movement.kind)) return null
               return (
                 <Button size="small" danger onClick={() => setReversing(movement)}>
-                  Reverse
+                  Cancel entry
                 </Button>
               )
             },
@@ -66,7 +66,7 @@ export function MovementsPage() {
     <>
       <PageHeader
         title="Stock Movements"
-        description="Every stock change, newest first. Entries cannot be edited or deleted."
+        description="Every stock change, newest first. A wrong entry can be cancelled, but not edited or deleted."
       />
       <Panel flush>
         <FilterBar

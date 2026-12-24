@@ -10,7 +10,7 @@ export const MOVEMENT_KINDS = {
   expired: 'Expired',
   lost: 'Lost',
   counted: 'Count correction',
-  reversal: 'Reversal',
+  reversal: 'Cancellation',
 }
 
 export const kindOptions = (...kinds) =>

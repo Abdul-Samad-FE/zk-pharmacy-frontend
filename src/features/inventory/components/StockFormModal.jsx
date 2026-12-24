@@ -11,6 +11,7 @@ export function StockFormModal({
   title,
   okText,
   okDisabled,
+  cancelText,
   danger,
   form,
   save,
@@ -36,6 +37,7 @@ export function StockFormModal({
       open
       title={title}
       okText={okText}
+      cancelText={cancelText}
       okButtonProps={{ htmlType: 'submit', form: FORM_ID, danger, disabled: okDisabled }}
       confirmLoading={form.formState.isSubmitting}
       onCancel={onClose}

@@ -136,7 +136,7 @@ test('removing an expired batch starts with the right reason and batch', async (
   )
 })
 
-test('history shows pharmacy time; an entry is reversed once, with a reason', async () => {
+test('history shows pharmacy time; an entry is cancelled once, with a reason', async () => {
   const api = fakeApi({
     'GET /inventory/movements': pageOf(
       movement(3, { kind: 'reversal', quantity: 2, reverses_id: 2 }),
@@ -146,7 +146,7 @@ test('history shows pharmacy time; an entry is reversed once, with a reason', as
     'POST /inventory/movements/1/reverse': [movement(4)],
   })
   renderApp('/inventory/movements?kind=received')
-  expect(await screen.findByText('Reversed')).toBeInTheDocument()
+  expect(await screen.findByText('Cancelled')).toBeInTheDocument()
   expect(screen.getAllByText('25 Dec 2026, 01:30')).toHaveLength(3)
   expect(api.requests('GET /inventory/movements')[0].params).toEqual({
     kind: 'received',
@@ -154,12 +154,12 @@ test('history shows pharmacy time; an entry is reversed once, with a reason', as
     page_size: 20,
   })
 
-  await userEvent.click(screen.getByRole('button', { name: 'Reverse' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel entry' }))
   const dialog = within(await screen.findByRole('dialog'))
-  const confirm = () => userEvent.click(dialog.getByRole('button', { name: /Reverse entry/ }))
+  const confirm = () => userEvent.click(dialog.getByRole('button', { name: /Cancel entry/ }))
   await confirm()
-  expect(await dialog.findByText('Say why this is reversed')).toBeInTheDocument()
-  await userEvent.type(dialog.getByLabelText('Why is this being reversed?'), 'Typed twice')
+  expect(await dialog.findByText('Say why this is cancelled')).toBeInTheDocument()
+  await userEvent.type(dialog.getByLabelText('Why is this entry being cancelled?'), 'Typed twice')
   await confirm()
   await waitFor(() =>
     expect(api.requests('POST /inventory/movements/1/reverse')[0].body).toEqual({
