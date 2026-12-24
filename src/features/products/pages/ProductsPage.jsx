@@ -11,6 +11,7 @@ import { StatusTag } from '../../../components/common/StatusTag'
 import { useListFilters } from '../../../hooks/useListFilters'
 import { formatAmount } from '../../../utils/money'
 import { useAuth } from '../../auth/AuthContext'
+import { AddStockModal } from '../../inventory/components/AddStockModal'
 import { ExpiryTag } from '../components/ExpiryTag'
 import { ProductFormModal } from '../components/ProductFormModal'
 import { StockLevel } from '../components/StockLevel'
@@ -21,6 +22,7 @@ export function ProductsPage() {
   const { can } = useAuth()
   const { message, modal } = App.useApp()
   const canManage = can('products.manage')
+  const canAddStock = can('inventory.manage')
   const { filters, page, isFiltered, setFilter, setPage } = useListFilters(
     'search',
     'product_type',
@@ -31,6 +33,8 @@ export function ProductsPage() {
   const update = useUpdateProduct()
   // { product? } while the form is open
   const [dialog, setDialog] = useState(null)
+  // The product that stock is being added to
+  const [stocking, setStocking] = useState(null)
 
   const setActive = async (product, active) => {
     try {
@@ -52,14 +56,22 @@ export function ProductsPage() {
 
   const renderActions = (_, product) => (
     <Space size={4}>
-      <Button size="small" onClick={() => setDialog({ product })}>
-        Edit
-      </Button>
-      {product.is_active ? (
+      {canAddStock && product.is_active && (
+        <Button size="small" onClick={() => setStocking(product)}>
+          Add stock
+        </Button>
+      )}
+      {canManage && (
+        <Button size="small" onClick={() => setDialog({ product })}>
+          Edit
+        </Button>
+      )}
+      {canManage && product.is_active && (
         <Button size="small" danger onClick={() => confirmDeactivate(product)}>
           Deactivate
         </Button>
-      ) : (
+      )}
+      {canManage && !product.is_active && (
         <Button size="small" onClick={() => setActive(product, true)}>
           Activate
         </Button>
@@ -83,14 +95,16 @@ export function ProductsPage() {
     },
     { title: 'Selling price', dataIndex: 'selling_price', align: 'right', render: formatAmount },
     { title: 'Status', dataIndex: 'is_active', render: (active) => <StatusTag active={active} /> },
-    ...(canManage ? [{ title: 'Actions', key: 'actions', render: renderActions }] : []),
+    ...(canManage || canAddStock
+      ? [{ title: 'Actions', key: 'actions', render: renderActions }]
+      : []),
   ]
 
   return (
     <>
       <PageHeader
         title="Products"
-        description="The catalogue. Add and remove stock under Stock Overview."
+        description="Add each product once. When more of it arrives, use Add stock."
         extra={
           canManage && (
             <Button
@@ -134,7 +148,17 @@ export function ProductsPage() {
           onPageChange={setPage}
         />
       </Panel>
-      {dialog && <ProductFormModal product={dialog.product} onClose={() => setDialog(null)} />}
+      {dialog && (
+        <ProductFormModal
+          product={dialog.product}
+          onAddStock={() => {
+            setDialog(null)
+            setStocking(dialog.product)
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {stocking && <AddStockModal product={stocking} onClose={() => setStocking(null)} />}
     </>
   )
 }

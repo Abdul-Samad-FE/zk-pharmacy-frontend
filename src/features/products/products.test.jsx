@@ -2,13 +2,15 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 
-import { adminUser, failure, fakeApi, pageOf, product, session } from '../../test/fakeApi'
+import { adminUser, failure, fakeApi, movement, pageOf, product, session } from '../../test/fakeApi'
 import { renderApp } from '../../test/renderApp'
 import { formatDate } from '../../utils/dateTime'
 import { formatAmount } from '../../utils/money'
 
 const rowOf = async (name) =>
   within((await screen.findByText(name, { selector: 'td' })).closest('tr'))
+
+const dialogTitled = async (title) => (await screen.findByText(title)).closest('[role=dialog]')
 
 test('amounts and dates are formatted without changing them', () => {
   expect(formatAmount('9999999999.99')).toMatch(/9,999,999,999\.99$/)
@@ -56,7 +58,7 @@ test('a doctor sees products but no way to change them', async () => {
 })
 
 test('adds a product, keeping the price as exact text', async () => {
-  const message = 'Another product already uses this product code.'
+  const message = 'This product code is already used.'
   const api = fakeApi({
     'POST /products': failure(409, 'conflict', message, [{ field: 'body.product_code', message }]),
   })
@@ -92,6 +94,29 @@ test('adds a product, keeping the price as exact text', async () => {
     minimum_stock: 0,
     description: null,
   })
+})
+
+test('stock is added to an existing product, from the list or from its form', async () => {
+  const api = fakeApi({ 'POST /inventory/stock-in': [movement(1, { quantity: 30 })] })
+  renderApp('/inventory/products')
+  const row = await rowOf('Surgical gloves')
+  expect(row.getByRole('button', { name: 'Add stock' })).toBeInTheDocument()
+  await userEvent.click(row.getByRole('button', { name: 'Edit' }))
+  const edit = within(await dialogTitled('Edit Surgical gloves'))
+  expect(edit.getByText(/40 units in stock/)).toBeInTheDocument()
+  await userEvent.click(edit.getByRole('button', { name: 'Add stock' }))
+
+  const add = within(await dialogTitled('Add stock: Surgical gloves'))
+  await userEvent.type(add.getByLabelText('Quantity'), '30')
+  await userEvent.type(add.getByLabelText('Expiry date'), '24 Mar 2030{Enter}')
+  await userEvent.click(add.getByRole('button', { name: /Add stock/ }))
+  expect(await screen.findByText('30 units added')).toBeInTheDocument()
+  expect(api.requests('POST /inventory/stock-in')[0].body).toMatchObject({
+    product_id: 1,
+    quantity: 30,
+    expiry_date: '2030-03-24',
+  })
+  expect(api.requests('PATCH /products/1')).toHaveLength(0)
 })
 
 test('a quantity needs an expiry date', async () => {

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { App, Input, Modal, Radio } from 'antd'
+import { Alert, App, Button, Input, Modal, Radio } from 'antd'
 import { useForm } from 'react-hook-form'
+import styled from 'styled-components'
 
 import { Form, FormField } from '../../../components/common/Form'
 import {
@@ -12,6 +13,7 @@ import {
 import { useServerErrors } from '../../../hooks/useServerErrors'
 import { emptyToNull } from '../../../utils/fields'
 import { keepEnterInField } from '../../../utils/keyboard'
+import { formatCount } from '../../../utils/numbers'
 import { useAuth } from '../../auth/AuthContext'
 import { useCreateProduct, useUpdateProduct } from '../hooks/useProducts'
 import { PRODUCT_TYPES } from '../productOptions'
@@ -19,10 +21,17 @@ import { createSchema, editSchema } from '../productSchema'
 
 const FORM_ID = 'product-form'
 
+const StockNote = styled.div`
+  margin-bottom: 16px;
+`
+
 const typeOptions = Object.entries(PRODUCT_TYPES).map(([value, label]) => ({ value, label }))
 
-/** Creates a product, or edits `product` when given. Mount it only while it is open. */
-export function ProductFormModal({ product, onClose }) {
+/**
+ * Creates a product, or edits `product` when given. Mount it only while it is open.
+ * `onAddStock` leaves the form for the one that adds stock.
+ */
+export function ProductFormModal({ product, onAddStock, onClose }) {
   const { can } = useAuth()
   const { message } = App.useApp()
   const create = useCreateProduct()
@@ -67,6 +76,22 @@ export function ProductFormModal({ product, onClose }) {
       mask={{ closable: false }}
     >
       <Form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)} error={formError}>
+        {product && (
+          <StockNote>
+            <Alert
+              type="info"
+              title={`${formatCount(product.stock_quantity)} units in stock. This form does not change the stock.`}
+              action={
+                product.is_active &&
+                can('inventory.manage') && (
+                  <Button size="small" onClick={onAddStock}>
+                    Add stock
+                  </Button>
+                )
+              }
+            />
+          </StockNote>
+        )}
         <FormField control={form.control} name="name" label="Product name">
           {(field) => <Input {...field} autoFocus />}
         </FormField>
@@ -77,8 +102,8 @@ export function ProductFormModal({ product, onClose }) {
           <FormField
             control={form.control}
             name="minimum_stock"
-            label="Minimum stock level"
-            hint="At this many units or fewer, the product is shown as low."
+            label="Warn me when stock falls to"
+            hint="Only a warning limit, such as 20. It does not add stock."
           >
             {(field) => <QuantityInput {...field} />}
           </FormField>
