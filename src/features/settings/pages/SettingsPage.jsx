@@ -76,7 +76,7 @@ function SettingsForm({ settings }) {
           control={form.control}
           name="business_name"
           label="Business name"
-          hint="For future invoices and reports. It does not change the application name."
+          hint="Printed at the top of receipts. It does not change the application name."
         >
           {(field) => <Input {...field} disabled={!canManage} />}
         </FormField>

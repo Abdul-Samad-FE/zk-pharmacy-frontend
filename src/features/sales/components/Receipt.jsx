@@ -85,12 +85,12 @@ export function Receipt({ sale }) {
     ...(toPaisa(sale.refunded) > 0n ? [['Refunded', `-${sale.refunded}`]] : []),
   ]
   return (
-    <Paper className="receipt" aria-label={`Receipt ${sale.number}`}>
+    <Paper className="receipt" aria-label={`Receipt for invoice ${sale.number}`}>
       <header>
         <h2>{sale.business_name}</h2>
-        <p>{sale.number}</p>
+        <p>Invoice #: {sale.number}</p>
         <p>{formatDateTime(sale.occurred_at)}</p>
-        {sale.customer_name && <p>{sale.customer_name}</p>}
+        {sale.customer_name && <p>Customer: {sale.customer_name}</p>}
       </header>
       <table>
         <tbody>

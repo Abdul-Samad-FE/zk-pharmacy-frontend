@@ -8,6 +8,7 @@ import { Form, FormField } from '../../../components/common/Form'
 import { useServerErrors } from '../../../hooks/useServerErrors'
 import { useAuth } from '../AuthContext'
 import { loginSchema } from '../authSchemas'
+import { APP_FULL_NAME } from '../../../constants/app'
 import { AuthLayout } from '../components/AuthLayout'
 
 const Notice = styled.div`
@@ -33,7 +34,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Sign in">
+    <AuthLayout name={APP_FULL_NAME} title="Sign in">
       {notice && !formError && (
         <Notice role="status">
           <Alert type="info" showIcon title={notice} />

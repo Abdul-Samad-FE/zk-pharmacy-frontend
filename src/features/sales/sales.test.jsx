@@ -31,16 +31,16 @@ const item = (id, extra) => ({
 
 const sale = (extra) => ({
   id: 7,
-  number: 'S-000007',
+  number: '000007',
   occurred_at: '2026-12-24T20:30:00Z',
-  customer_name: null,
+  customer_name: 'Samad',
   payment_method: 'cash',
   subtotal: '30.30',
   discount: '0.00',
   total: '30.30',
   refunded: '0.00',
   user_name: 'Test Admin',
-  business_name: 'ZK Pharmacy Management System',
+  business_name: 'ZK Pharmacy',
   amount_received: '50.00',
   items: [item(1), item(2, { quantity: 1, net_amount: '10.10' })],
   returns: [],
@@ -74,7 +74,10 @@ test('sells a scanned product and one from the list, then shows the receipt', as
   expect(screen.getByText('Change to give').nextSibling).toHaveTextContent('30.00')
   await complete()
 
-  const receipt = within(await screen.findByRole('article', { name: 'Receipt S-000007' }))
+  const receipt = within(await screen.findByRole('article', { name: 'Receipt for invoice 000007' }))
+  expect(receipt.getByRole('heading', { name: 'ZK Pharmacy' })).toBeInTheDocument()
+  expect(receipt.getByText('Invoice #: 000007')).toBeInTheDocument()
+  expect(receipt.getByText('Customer: Samad')).toBeInTheDocument()
   // Two batches of the same product are one line for the customer.
   expect(receipt.getByText(/3 × .*10\.10/)).toBeInTheDocument()
   expect(receipt.getByText('Change').nextSibling).toHaveTextContent('19.70')
@@ -145,7 +148,7 @@ test('discounts and returns need their permission', async () => {
   await add('Gloves')
   expect(screen.queryByLabelText('Discount (optional)')).not.toBeInTheDocument()
   await complete()
-  await screen.findByRole('article', { name: 'Receipt S-000007' })
+  await screen.findByRole('article', { name: 'Receipt for invoice 000007' })
   expect(screen.queryByRole('button', { name: 'Return items' })).not.toBeInTheDocument()
 })
 
@@ -165,7 +168,7 @@ test('returns items from the history and says what to give back', async () => {
     'POST /sales/7/returns': sale({ refunded: '10.10', returns: [returned] }),
   })
   renderApp('/sales/history')
-  await userEvent.click(await screen.findByRole('button', { name: 'Open S-000007' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Open invoice 000007' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Return items' }))
   const dialog = within(await screen.findByRole('dialog'))
   expect(dialog.getByRole('button', { name: /Refund/ })).toBeDisabled()

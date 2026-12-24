@@ -133,7 +133,7 @@ export function fakeApi(overrides = {}) {
     'GET /health/ready': { status: 'ok' },
     'GET /dashboard/summary': summary,
     'GET /settings': {
-      business_name: 'ZK Pharmacy Management System',
+      business_name: 'ZK Pharmacy',
       currency_code: 'PKR',
       timezone: 'Asia/Karachi',
       expiry_warning_months: 6,

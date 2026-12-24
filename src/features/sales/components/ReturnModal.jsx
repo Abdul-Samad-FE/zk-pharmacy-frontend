@@ -80,7 +80,7 @@ export function ReturnModal({ sale, onClose, onReturned }) {
 
   return (
     <StockFormModal
-      title={`Return items: ${sale.number}`}
+      title={`Return items: invoice ${sale.number}`}
       okText={`Refund ${formatAmount(fromPaisa(refund))}`}
       okDisabled={lines.length === 0}
       danger

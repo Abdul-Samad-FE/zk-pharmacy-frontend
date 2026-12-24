@@ -58,12 +58,12 @@ const FormPanel = styled.main`
   }
 `
 
-export function AuthLayout({ title, children }) {
+export function AuthLayout({ title, name = APP_NAME, children }) {
   return (
     <Page>
-      <title>{`${title} | ${APP_NAME}`}</title>
+      <title>{`${title} | ${name}`}</title>
       <BrandPanel>
-        <Brand large />
+        <Brand large name={name} />
         <p>Products, expiry dates and stock in one place.</p>
       </BrandPanel>
       <FormPanel>

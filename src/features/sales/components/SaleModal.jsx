@@ -25,7 +25,7 @@ const Returns = styled.section`
 `
 
 /** A completed sale: receipt, returns and what can be done with it. */
-export function SaleModal({ sale, title, closeText = 'Close', onClose }) {
+export function SaleModal({ sale, title = 'Receipt', closeText = 'Close', onClose }) {
   const { can } = useAuth()
   const [returning, setReturning] = useState(false)
   const canReturn =
@@ -37,7 +37,7 @@ export function SaleModal({ sale, title, closeText = 'Close', onClose }) {
   return (
     <Modal
       open
-      title={title ?? `Sale ${sale.number}`}
+      title={title}
       onCancel={onClose}
       styles={{ footer: { display: 'flex', justifyContent: 'flex-end' } }}
       footer={[

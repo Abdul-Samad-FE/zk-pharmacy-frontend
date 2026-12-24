@@ -40,7 +40,7 @@ export function SalesHistoryPage() {
 
   const columns = [
     { title: 'Date', dataIndex: 'occurred_at', render: formatDateTime },
-    { title: 'Sale', dataIndex: 'number' },
+    { title: 'Invoice #', dataIndex: 'number' },
     { title: 'Customer', dataIndex: 'customer_name', render: (name) => name ?? '–' },
     {
       title: 'Payment',
@@ -59,7 +59,7 @@ export function SalesHistoryPage() {
       title: 'Actions',
       key: 'actions',
       render: (_, sale) => (
-        <Button size="small" aria-label={`Open ${sale.number}`} onClick={() => setOpenId(sale.id)}>
+        <Button size="small" aria-label={`Open invoice ${sale.number}`} onClick={() => setOpenId(sale.id)}>
           Open
         </Button>
       ),
@@ -75,7 +75,7 @@ export function SalesHistoryPage() {
       <Panel flush>
         <FilterBar
           label="Search sales"
-          placeholder="Sale number, customer or product"
+          placeholder="Invoice number, customer or product"
           search={filters.search}
           onSearch={(value) => setFilter('search', value)}
         >

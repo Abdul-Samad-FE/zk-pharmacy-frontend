@@ -19,7 +19,7 @@ async function navigationLabels() {
 }
 
 const shared = [
-  'ZK Pharmacy Management System',
+  'ZK Pharmacy',
   'Dashboard',
   'Products',
   'Stock Overview',

@@ -16,13 +16,13 @@ const Name = styled.span`
   line-height: 1.25;
 `
 
-/** ZK mark and full product name. */
-export function Brand({ large = false }) {
+/** ZK mark and name. */
+export function Brand({ name = APP_NAME, large = false }) {
   const size = large ? 44 : 34
   return (
     <Row>
       <img src="/favicon.svg" alt="" width={size} height={size} />
-      <Name $large={large}>{APP_NAME}</Name>
+      <Name $large={large}>{name}</Name>
     </Row>
   )
 }
