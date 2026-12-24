@@ -4,7 +4,7 @@ import { EmptyState } from '../feedback/EmptyState'
 import { ErrorState } from '../feedback/ErrorState'
 
 /** Table for a paginated API query, including its loading, empty and error states. */
-export function DataTable({ query, columns, emptyText, onPageChange, rowKey = 'id' }) {
+export function DataTable({ query, columns, emptyText, onPageChange, rowKey = 'id', expandable }) {
   if (query.isError) {
     return <ErrorState error={query.error} onRetry={query.refetch} />
   }
@@ -14,6 +14,7 @@ export function DataTable({ query, columns, emptyText, onPageChange, rowKey = 'i
       size="small"
       rowKey={rowKey}
       columns={columns}
+      expandable={expandable}
       dataSource={items}
       loading={query.isPending || query.isPlaceholderData}
       scroll={{ x: 'max-content' }}

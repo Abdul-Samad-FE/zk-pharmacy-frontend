@@ -10,6 +10,8 @@ const permissions = [
   'inventory.manage',
   'stock_adjustments.create',
   'stock_adjustments.reverse',
+  'reports.view',
+  'activity.view',
   'users.view',
   'users.manage',
   'roles.view',
@@ -44,7 +46,7 @@ export const failure = (status, code, message, details = []) => ({
 export const product = (id, name, extra) => ({
   id,
   name,
-  sku: `SKU-${id}`,
+  product_code: `CODE-${id}`,
   barcode: null,
   product_type: 'surgical',
   expiry_date: '2030-01-31',
@@ -62,7 +64,7 @@ export const product = (id, name, extra) => ({
 
 export const batch = (id, extra) => ({
   id,
-  product: { id: 1, name: 'Surgical gloves', sku: 'SKU-1' },
+  product: { id: 1, name: 'Surgical gloves', product_code: 'CODE-1' },
   batch_number: `LOT-${id}`,
   expiry_date: '2030-01-31',
   expiry_status: 'normal',
@@ -77,7 +79,7 @@ export const movement = (id, extra) => ({
   id,
   occurred_at: '2026-12-24T20:30:00Z',
   kind: 'received',
-  product: { id: 1, name: 'Surgical gloves', sku: 'SKU-1' },
+  product: { id: 1, name: 'Surgical gloves', product_code: 'CODE-1' },
   batch_id: 1,
   batch_number: 'LOT-1',
   expiry_date: '2030-01-31',
@@ -104,7 +106,7 @@ export const summary = {
   expired: 1,
   expiring_batches: [
     batch(9, {
-      product: { id: 9, name: 'Old gauze', sku: 'G' },
+      product: { id: 9, name: 'Old gauze', product_code: 'G' },
       expiry_date: '2020-01-01',
       expiry_status: 'expired',
     }),
@@ -112,7 +114,7 @@ export const summary = {
   low_stock_products: [
     product(8, 'Face masks', { usable_quantity: 0, stock_quantity: 0, stock_level: 'out' }),
   ],
-  recent_movements: [movement(5, { product: { id: 7, name: 'Bandage', sku: 'B' } })],
+  recent_movements: [movement(5, { product: { id: 7, name: 'Bandage', product_code: 'B' } })],
 }
 
 /**
@@ -132,8 +134,6 @@ export function fakeApi(overrides = {}) {
       timezone: 'Asia/Karachi',
       expiry_warning_months: 6,
       expiry_danger_months: 3,
-      expiry_required_surgical: false,
-      expiry_required_other: false,
     },
     'GET /products': pageOf(product(1, 'Surgical gloves')),
     'GET /inventory/stock': pageOf(product(1, 'Surgical gloves')),

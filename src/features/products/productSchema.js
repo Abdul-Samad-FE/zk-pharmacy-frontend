@@ -10,7 +10,7 @@ const code = optionalText(50).regex(
 export const editSchema = z.object({
   name: z.string().trim().min(1, 'Enter the product name').max(200, 'Name is too long'),
   product_type: z.enum(['surgical', 'other'], 'Choose a type'),
-  sku: code.min(1, 'Enter an SKU'),
+  product_code: code.min(1, 'Enter a product code'),
   barcode: code,
   purchase_price: amount,
   selling_price: amount.refine(Boolean, { message: 'Enter the selling price' }),
@@ -28,4 +28,8 @@ export const createSchema = editSchema
   .refine((values) => values.opening_quantity || !(values.expiry_date || values.batch_number), {
     path: ['opening_quantity'],
     message: 'Enter how many units have this expiry date',
+  })
+  .refine((values) => values.expiry_date || !values.opening_quantity, {
+    path: ['expiry_date'],
+    message: 'Enter the expiry date',
   })

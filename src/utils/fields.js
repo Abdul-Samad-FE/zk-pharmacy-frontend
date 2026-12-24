@@ -18,6 +18,8 @@ export const wholeNumber = z
 
 export const quantity = wholeNumber.min(1, 'Enter at least 1')
 
+export const requiredDate = z.string('Enter the expiry date').min(1, 'Enter the expiry date')
+
 export const optionalText = (max) => z.string().trim().max(max, `Use at most ${max} characters`)
 
 /** The API expects null, not empty text, for a value that was left out. */

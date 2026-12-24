@@ -1,20 +1,19 @@
-import { Button, DatePicker, Select, Tag } from 'antd'
-import dayjs from 'dayjs'
+import { Button, Select, Tag } from 'antd'
 import { useState } from 'react'
 
 import { DataTable } from '../../../components/common/DataTable'
+import { DateRangeFilter } from '../../../components/common/DateRangeFilter'
 import { FilterBar } from '../../../components/common/FilterBar'
 import { PageHeader } from '../../../components/common/PageHeader'
 import { Panel } from '../../../components/common/Panel'
 import { useListFilters } from '../../../hooks/useListFilters'
 import { formatDateTime } from '../../../utils/dateTime'
+import { formatChange } from '../../../utils/numbers'
 import { useAuth } from '../../auth/AuthContext'
 import { toOptions } from '../../products/productOptions'
 import { ReverseModal } from '../components/ReverseModal'
 import { useMovements } from '../hooks/useInventory'
 import { batchName, MOVEMENT_KINDS } from '../movementKinds'
-
-const signed = (quantity) => (quantity > 0 ? `+${quantity}` : `−${-quantity}`)
 
 export function MovementsPage() {
   const { can } = useAuth()
@@ -32,7 +31,7 @@ export function MovementsPage() {
     { title: 'Product', dataIndex: ['product', 'name'] },
     { title: 'Batch', key: 'batch', render: (_, movement) => batchName(movement) },
     { title: 'Reason', dataIndex: 'kind', render: (kind) => MOVEMENT_KINDS[kind] },
-    { title: 'Change', dataIndex: 'quantity', align: 'right', render: signed },
+    { title: 'Change', dataIndex: 'quantity', align: 'right', render: formatChange },
     { title: 'Before', dataIndex: 'previous_quantity', align: 'right' },
     { title: 'After', dataIndex: 'new_quantity', align: 'right' },
     { title: 'By', dataIndex: 'user_name' },
@@ -79,18 +78,7 @@ export function MovementsPage() {
             onChange={(value) => setFilter('kind', value)}
             options={toOptions(MOVEMENT_KINDS, 'All reasons')}
           />
-          <DatePicker.RangePicker
-            aria-label="Filter by date"
-            format="DD MMM YYYY"
-            allowEmpty={[true, true]}
-            value={[filters.date_from, filters.date_to].map((day) => (day ? dayjs(day) : null))}
-            onChange={(range) =>
-              setFilters({
-                date_from: range?.[0]?.format('YYYY-MM-DD') ?? '',
-                date_to: range?.[1]?.format('YYYY-MM-DD') ?? '',
-              })
-            }
-          />
+          <DateRangeFilter filters={filters} onChange={setFilters} />
         </FilterBar>
         <DataTable
           query={movements}

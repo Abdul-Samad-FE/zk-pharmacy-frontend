@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { App, Button, Checkbox, Input, InputNumber, Skeleton } from 'antd'
+import { App, Button, Input, InputNumber, Skeleton } from 'antd'
 import { useForm } from 'react-hook-form'
 import styled from 'styled-components'
 import { z } from 'zod'
@@ -19,8 +19,6 @@ const schema = z
     business_name: z.string().trim().min(1, 'Enter a name').max(150, 'Name is too long'),
     expiry_warning_months: months.min(2, 'Use at least 2').max(36, 'Use at most 36'),
     expiry_danger_months: months.min(1, 'Use at least 1').max(35, 'Use at most 35'),
-    expiry_required_surgical: z.boolean(),
-    expiry_required_other: z.boolean(),
   })
   .refine((values) => values.expiry_danger_months < values.expiry_warning_months, {
     path: ['expiry_danger_months'],
@@ -57,8 +55,6 @@ function SettingsForm({ settings }) {
       business_name: settings.business_name,
       expiry_warning_months: settings.expiry_warning_months,
       expiry_danger_months: settings.expiry_danger_months,
-      expiry_required_surgical: settings.expiry_required_surgical,
-      expiry_required_other: settings.expiry_required_other,
     },
   })
   const { formError, run } = useServerErrors(form)
@@ -100,23 +96,6 @@ function SettingsForm({ settings }) {
         >
           {(field) => <InputNumber {...field} min={1} max={35} disabled={!canManage} />}
         </FormField>
-        {[
-          ['expiry_required_surgical', 'Surgical stock must have an expiry date'],
-          ['expiry_required_other', 'Other stock must have an expiry date'],
-        ].map(([name, label]) => (
-          <FormField key={name} control={form.control} name={name}>
-            {({ value, onChange, ...field }) => (
-              <Checkbox
-                {...field}
-                checked={value}
-                disabled={!canManage}
-                onChange={(event) => onChange(event.target.checked)}
-              >
-                {label}
-              </Checkbox>
-            )}
-          </FormField>
-        ))}
         {canManage && (
           <Button
             type="primary"

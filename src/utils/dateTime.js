@@ -14,6 +14,11 @@ export function formatDateTime(value) {
   return value ? dateTimeFormat.format(new Date(value)) : '–'
 }
 
+/** Today's date at the pharmacy, as YYYY-MM-DD. */
+export function pharmacyToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIMEZONE }).format(new Date())
+}
+
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   // A calendar date has no timezone, so it is read and shown as UTC to stay unchanged.
   timeZone: 'UTC',

@@ -10,6 +10,8 @@ import { DashboardPage } from '../../features/dashboard/pages/DashboardPage'
 import { MovementsPage } from '../../features/inventory/pages/MovementsPage'
 import { StockPage } from '../../features/inventory/pages/StockPage'
 import { ProductsPage } from '../../features/products/pages/ProductsPage'
+import { ActivityPage } from '../../features/reports/pages/ActivityPage'
+import { ReportsPage } from '../../features/reports/pages/ReportsPage'
 import { RolesPage } from '../../features/roles/pages/RolesPage'
 import { SettingsPage } from '../../features/settings/pages/SettingsPage'
 import { UsersPage } from '../../features/users/pages/UsersPage'
@@ -49,6 +51,7 @@ export const routes = [
             <MovementsPage />,
             'Inventory',
           ),
+          page('reports/:report?', 'Reports', 'reports.view', <ReportsPage />, 'Inventory'),
           ...plannedModules.map((module) =>
             page(
               module.path,
@@ -60,6 +63,13 @@ export const routes = [
           ),
           page('admin/users', 'Users', 'users.view', <UsersPage />, 'Administration'),
           page('admin/roles', 'Roles & Permissions', 'roles.view', <RolesPage />, 'Administration'),
+          page(
+            'admin/activity',
+            'Activity History',
+            'activity.view',
+            <ActivityPage />,
+            'Administration',
+          ),
           page('admin/settings', 'Settings', 'settings.view', <SettingsPage />, 'Administration'),
           { path: '*', element: <NotFound />, handle: { title: 'Page not found' } },
         ],

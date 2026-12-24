@@ -10,7 +10,7 @@ import {
   FormColumns,
   QuantityInput,
 } from '../../../components/common/inputs'
-import { amount, optionalText, quantity } from '../../../utils/fields'
+import { amount, optionalText, quantity, requiredDate } from '../../../utils/fields'
 import { keepEnterInField } from '../../../utils/keyboard'
 import { useAddStock } from '../hooks/useInventory'
 import { kindOptions } from '../movementKinds'
@@ -19,7 +19,7 @@ import { StockFormModal } from './StockFormModal'
 const schema = z.object({
   kind: z.string(),
   quantity,
-  expiry_date: z.string().nullable(),
+  expiry_date: requiredDate,
   batch_number: optionalText(50),
   manufacturing_date: z.string().nullable(),
   unit_cost: amount,
@@ -62,12 +62,7 @@ export function AddStockModal({ product, onClose }) {
             <Select {...field} options={kindOptions('received', 'opening', 'returned')} />
           )}
         </FormField>
-        <FormField
-          control={form.control}
-          name="expiry_date"
-          label="Expiry date"
-          hint="Leave empty only if it never expires."
-        >
+        <FormField control={form.control} name="expiry_date" label="Expiry date">
           {(field) => <DateInput {...field} />}
         </FormField>
         <FormField control={form.control} name="batch_number" label="Batch number (optional)">

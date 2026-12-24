@@ -5,6 +5,7 @@ import { PageHeader } from '../../../components/common/PageHeader'
 import { Panel } from '../../../components/common/Panel'
 import { ErrorState } from '../../../components/feedback/ErrorState'
 import { formatDateTime } from '../../../utils/dateTime'
+import { formatChange } from '../../../utils/numbers'
 import { useAuth } from '../../auth/AuthContext'
 import { MOVEMENT_KINDS } from '../../inventory/movementKinds'
 import { ExpiryTag } from '../../products/components/ExpiryTag'
@@ -100,9 +101,7 @@ function StockPanels({ summary }) {
               </small>
             </>
           )}
-          renderValue={(movement) =>
-            movement.quantity > 0 ? `+${movement.quantity}` : `−${-movement.quantity}`
-          }
+          renderValue={(movement) => formatChange(movement.quantity)}
         />
       </Panel>
     </Widgets>

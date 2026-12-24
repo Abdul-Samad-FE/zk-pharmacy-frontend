@@ -1,0 +1,50 @@
+import { MOVEMENT_KINDS } from '../inventory/movementKinds'
+
+const ACTIONS = {
+  'auth.login': 'Signed in',
+  'auth.login_failed': 'Failed sign-in',
+  'auth.logout': 'Signed out',
+  'auth.password_changed': 'Changed own password',
+  'auth.refresh_token_reused': 'Session ended for safety',
+  'batch.updated': 'Edited a batch',
+  'product.created': 'Added a product',
+  'product.updated': 'Edited a product',
+  'role.updated': 'Changed permissions',
+  'settings.updated': 'Changed settings',
+  'system.seed': 'Added default data',
+  'user.created': 'Added a user',
+  'user.password_reset': 'Reset a password',
+  'user.super_admin_created': 'Created the Super Admin',
+  'user.updated': 'Edited a user',
+}
+
+export function actionText(action) {
+  const [area, kind] = action.split('.')
+  if (area === 'stock') return `Stock: ${MOVEMENT_KINDS[kind] ?? kind}`
+  return ACTIONS[action] ?? action
+}
+
+const fieldText = (name) => {
+  // Older entries use the former name of the product code.
+  const text = (name === 'sku' ? 'product_code' : name).replaceAll('_', ' ')
+  return text[0].toUpperCase() + text.slice(1)
+}
+
+function valueText(value) {
+  if (value === null || value === undefined || value === '') return 'empty'
+  if (typeof value === 'boolean') return value ? 'yes' : 'no'
+  if (Array.isArray(value)) return value.join(', ') || 'none'
+  if (typeof value === 'object') return Object.values(value).join(', ')
+  return String(value)
+}
+
+/** What an entry changed: [{ field, before, after }]. `before` is missing for new records. */
+export function changesOf({ before, after }) {
+  return Object.keys(after ?? {})
+    .filter((field) => !field.endsWith('_id'))
+    .map((field) => ({
+      field: fieldText(field),
+      before: before && field in before ? valueText(before[field]) : undefined,
+      after: valueText(after[field]),
+    }))
+}

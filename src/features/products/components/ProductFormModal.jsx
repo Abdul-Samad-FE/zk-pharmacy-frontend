@@ -33,7 +33,7 @@ export function ProductFormModal({ product, onClose }) {
     defaultValues: {
       name: product?.name ?? '',
       product_type: product?.product_type,
-      sku: product?.sku ?? '',
+      product_code: product?.product_code ?? '',
       barcode: product?.barcode ?? '',
       purchase_price: product?.purchase_price ?? null,
       selling_price: product?.selling_price ?? null,
@@ -84,8 +84,8 @@ export function ProductFormModal({ product, onClose }) {
           </FormField>
           <FormField
             control={form.control}
-            name="sku"
-            label="SKU"
+            name="product_code"
+            label="Product code"
             hint="Your own short code for this product, such as PAN-500."
           >
             {(field) => <Input {...field} />}
@@ -121,7 +121,7 @@ export function ProductFormModal({ product, onClose }) {
                 control={form.control}
                 name="expiry_date"
                 label="Expiry date of this stock"
-                hint="Leave empty only if it never expires."
+                hint="Needed when you enter a quantity."
               >
                 {(field) => <DateInput {...field} />}
               </FormField>

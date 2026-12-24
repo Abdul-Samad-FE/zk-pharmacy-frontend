@@ -56,9 +56,9 @@ test('a doctor sees products but no way to change them', async () => {
 })
 
 test('adds a product, keeping the price as exact text', async () => {
-  const message = 'Another product already uses this SKU.'
+  const message = 'Another product already uses this product code.'
   const api = fakeApi({
-    'POST /products': failure(409, 'conflict', message, [{ field: 'body.sku', message }]),
+    'POST /products': failure(409, 'conflict', message, [{ field: 'body.product_code', message }]),
   })
   renderApp('/inventory/products')
   await userEvent.click(await screen.findByRole('button', { name: /New product/ }))
@@ -70,7 +70,7 @@ test('adds a product, keeping the price as exact text', async () => {
 
   await userEvent.type(dialog.getByLabelText('Product name'), 'Bandage')
   await userEvent.click(dialog.getByLabelText('Surgical'))
-  await userEvent.type(dialog.getByLabelText('SKU'), 'BND-1')
+  await userEvent.type(dialog.getByLabelText('Product code'), 'BND-1')
   await userEvent.type(dialog.getByLabelText('Selling price'), '9999999999.99')
   await userEvent.type(dialog.getByLabelText('Expiry date of this stock'), '24 Mar 2027{Enter}')
   await save()
@@ -82,7 +82,7 @@ test('adds a product, keeping the price as exact text', async () => {
   expect(api.requests('POST /products')[0].body).toEqual({
     name: 'Bandage',
     product_type: 'surgical',
-    sku: 'BND-1',
+    product_code: 'BND-1',
     barcode: null,
     opening_quantity: 25,
     batch_number: null,
@@ -92,6 +92,21 @@ test('adds a product, keeping the price as exact text', async () => {
     minimum_stock: 0,
     description: null,
   })
+})
+
+test('a quantity needs an expiry date', async () => {
+  const api = fakeApi()
+  renderApp('/inventory/products')
+  await userEvent.click(await screen.findByRole('button', { name: /New product/ }))
+  const dialog = within(await screen.findByRole('dialog'))
+  await userEvent.type(dialog.getByLabelText('Product name'), 'Bandage')
+  await userEvent.click(dialog.getByLabelText('Surgical'))
+  await userEvent.type(dialog.getByLabelText('Product code'), 'BND-1')
+  await userEvent.type(dialog.getByLabelText('Selling price'), '10')
+  await userEvent.type(dialog.getByLabelText('Quantity in stock now (optional)'), '25')
+  await userEvent.click(dialog.getByRole('button', { name: /Add product/ }))
+  expect(await dialog.findByText('Enter the expiry date')).toBeInTheDocument()
+  expect(api.requests('POST /products')).toHaveLength(0)
 })
 
 test('deactivation asks first', async () => {

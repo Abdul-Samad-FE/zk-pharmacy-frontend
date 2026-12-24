@@ -45,7 +45,7 @@ export function StockPage() {
 
   const columns = [
     { title: 'Product', dataIndex: 'name' },
-    { title: 'SKU', dataIndex: 'sku' },
+    { title: 'Product code', dataIndex: 'product_code' },
     { title: 'Type', dataIndex: 'product_type', render: (type) => PRODUCT_TYPES[type] },
     {
       title: 'Usable stock',
@@ -91,7 +91,7 @@ export function StockPage() {
       <Panel flush>
         <FilterBar
           label="Search stock"
-          placeholder="Name, SKU or exact barcode"
+          placeholder="Name, code or exact barcode"
           search={filters.search}
           onSearch={(value) => setFilter('search', value)}
         >

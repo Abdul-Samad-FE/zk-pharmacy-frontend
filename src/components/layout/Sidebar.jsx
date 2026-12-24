@@ -2,6 +2,8 @@ import { Menu } from 'antd'
 import {
   ArrowLeftRight,
   Boxes,
+  ChartNoAxesColumn,
+  ClipboardList,
   History,
   LayoutDashboard,
   Package,
@@ -67,6 +69,7 @@ export function Sidebar({ onNavigate }) {
         item('/inventory/stock', 'Stock Overview', Boxes),
         item('/inventory/movements', 'Stock Movements', ArrowLeftRight),
       ),
+      ...allowed('reports.view', item('/reports', 'Reports', ChartNoAxesColumn)),
     ]),
     group('Operations', [
       item('/sales', 'Sales', ShoppingCart, true),
@@ -75,6 +78,7 @@ export function Sidebar({ onNavigate }) {
     group('Administration', [
       ...allowed('users.view', item('/admin/users', 'Users', Users)),
       ...allowed('roles.view', item('/admin/roles', 'Roles & Permissions', ShieldCheck)),
+      ...allowed('activity.view', item('/admin/activity', 'Activity History', ClipboardList)),
       ...allowed('settings.view', item('/admin/settings', 'Settings', Settings)),
     ]),
   ].filter((entry) => entry.type !== 'group' || entry.children.length > 0)
@@ -88,7 +92,7 @@ export function Sidebar({ onNavigate }) {
         theme="dark"
         mode="inline"
         items={items}
-        selectedKeys={[pathname]}
+        selectedKeys={[pathname.startsWith('/reports') ? '/reports' : pathname]}
         onClick={onNavigate}
       />
     </Nav>

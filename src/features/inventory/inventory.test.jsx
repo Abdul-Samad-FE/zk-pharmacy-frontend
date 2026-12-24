@@ -59,8 +59,11 @@ test('adds stock and refreshes the list', async () => {
   renderApp('/inventory/stock')
   const dialog = await openDialog('Add')
   await userEvent.type(dialog.getByLabelText('Quantity'), '40')
+  await userEvent.click(dialog.getByRole('button', { name: /Add stock/ }))
+  expect(await dialog.findByText('Enter the expiry date')).toBeInTheDocument()
+  expect(api.requests('POST /inventory/stock-in')).toHaveLength(0)
   await userEvent.type(dialog.getByLabelText('Expiry date'), '24 Mar 2030{Enter}')
-  await userEvent.click(dialog.getByRole('button', { name: 'Add stock' }))
+  await userEvent.click(dialog.getByRole('button', { name: /Add stock/ }))
   await waitFor(() => expect(api.requests('GET /inventory/stock')).toHaveLength(2))
   expect(api.requests('POST /inventory/stock-in')[0].body).toEqual({
     product_id: 1,

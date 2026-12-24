@@ -50,7 +50,8 @@ export function dropEmptyParams(config) {
 /** A static host answers unknown paths with index.html, which must not pass as API data. */
 export function requireJson(response) {
   const type = String(response.headers['content-type'] ?? '')
-  if (response.status !== 204 && !type.includes('json')) {
+  const expected = response.config?.isCsv ? 'csv' : 'json'
+  if (response.status !== 204 && !type.includes(expected)) {
     throw new ApiError('The API address is not configured correctly.', { code: 'not_an_api' })
   }
   return response

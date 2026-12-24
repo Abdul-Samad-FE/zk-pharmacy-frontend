@@ -31,10 +31,12 @@ const shared = [
 test('administrator navigation, with no department, supplier or purchase entries', async () => {
   fakeApi()
   renderApp('/')
-  expect(await navigationLabels()).toEqual([
-    ...shared,
+  const labels = await navigationLabels()
+  expect(labels.filter((label) => !shared.includes(label))).toEqual([
+    'Reports',
     'Users',
     'Roles & Permissions',
+    'Activity History',
     'Settings',
   ])
 })

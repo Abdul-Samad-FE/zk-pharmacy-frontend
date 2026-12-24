@@ -69,7 +69,7 @@ export function ProductsPage() {
 
   const columns = [
     { title: 'Product', dataIndex: 'name' },
-    { title: 'SKU', dataIndex: 'sku' },
+    { title: 'Product code', dataIndex: 'product_code' },
     { title: 'Type', dataIndex: 'product_type', render: (type) => PRODUCT_TYPES[type] },
     {
       title: 'Usable stock',
@@ -106,7 +106,7 @@ export function ProductsPage() {
       <Panel flush>
         <FilterBar
           label="Search products"
-          placeholder="Name, SKU or exact barcode"
+          placeholder="Name, code or exact barcode"
           search={filters.search}
           onSearch={(value) => setFilter('search', value)}
         >

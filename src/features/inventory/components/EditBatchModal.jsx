@@ -9,7 +9,7 @@ import {
   DateInput,
   FormColumns,
 } from '../../../components/common/inputs'
-import { amount, optionalText } from '../../../utils/fields'
+import { amount, optionalText, requiredDate } from '../../../utils/fields'
 import { keepEnterInField } from '../../../utils/keyboard'
 import { useUpdateBatch } from '../hooks/useInventory'
 import { batchName } from '../movementKinds'
@@ -17,7 +17,7 @@ import { StockFormModal } from './StockFormModal'
 
 const schema = z.object({
   batch_number: optionalText(50),
-  expiry_date: z.string().nullable(),
+  expiry_date: requiredDate,
   manufacturing_date: z.string().nullable(),
   unit_cost: amount,
   on_hold: z.boolean(),

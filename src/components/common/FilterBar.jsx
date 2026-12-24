@@ -16,20 +16,22 @@ const Bar = styled.div`
   }
 `
 
-/** Search box plus any extra filters, placed above a table. */
+/** Search box, if `onSearch` is given, plus any other filters. Placed above a table. */
 export function FilterBar({ search, onSearch, placeholder, label, children }) {
   return (
     <Bar>
-      <Input.Search
-        key={search}
-        className="search"
-        allowClear
-        aria-label={label}
-        placeholder={placeholder}
-        maxLength={100}
-        defaultValue={search}
-        onSearch={(value) => onSearch(value.trim())}
-      />
+      {onSearch && (
+        <Input.Search
+          key={search}
+          className="search"
+          allowClear
+          aria-label={label}
+          placeholder={placeholder}
+          maxLength={100}
+          defaultValue={search}
+          onSearch={(value) => onSearch(value.trim())}
+        />
+      )}
       {children}
     </Bar>
   )
