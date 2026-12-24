@@ -48,27 +48,18 @@ const Grid = styled.dl`
   dd.danger {
     color: ${({ theme }) => theme.color.danger};
   }
-
-  dd.unavailable {
-    color: ${({ theme }) => theme.color.textSecondary};
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 28px;
-  }
 `
 
-/** Headline figures. A figure without a value says so; it is never shown as zero. */
+/** Headline figures. `tone` colours a figure only when it is above zero. */
 export function SummaryStrip({ figures }) {
   return (
     <Grid>
       {figures.map(({ label, value, tone, to }) => (
         <div key={label}>
           <dt>{label}</dt>
-          {value === undefined ? (
-            <dd className="unavailable">Not available yet</dd>
-          ) : (
-            <dd className={value > 0 ? tone : undefined}>{to ? <Link to={to}>{value}</Link> : value}</dd>
-          )}
+          <dd className={value > 0 ? tone : undefined}>
+            {to ? <Link to={to}>{value.toLocaleString('en')}</Link> : value.toLocaleString('en')}
+          </dd>
         </div>
       ))}
     </Grid>

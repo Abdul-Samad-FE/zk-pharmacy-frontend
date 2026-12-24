@@ -2,7 +2,7 @@
 
 React 19, Vite, Ant Design 6, styled-components and TanStack Query.
 
-**Status: 0.3.0.** Sign-in, users, roles and permissions, settings, products and expiry figures on the dashboard work. Stock screens do not exist yet.
+**Status: 0.4.0.** Sign-in, users, roles and permissions, settings, products, stock, movement history, dashboard and alerts work. Sales screens do not exist yet.
 
 ## Setup
 

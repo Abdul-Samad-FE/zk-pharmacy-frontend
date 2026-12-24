@@ -1,67 +1,51 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { App, DatePicker, Input, InputNumber, Modal, Radio } from 'antd'
-import dayjs from 'dayjs'
+import { App, Input, Modal, Radio } from 'antd'
 import { useForm } from 'react-hook-form'
-import styled from 'styled-components'
 
 import { Form, FormField } from '../../../components/common/Form'
+import {
+  AmountInput,
+  DateInput,
+  FormColumns,
+  QuantityInput,
+} from '../../../components/common/inputs'
 import { useServerErrors } from '../../../hooks/useServerErrors'
+import { emptyToNull } from '../../../utils/fields'
+import { keepEnterInField } from '../../../utils/keyboard'
+import { useAuth } from '../../auth/AuthContext'
 import { useCreateProduct, useUpdateProduct } from '../hooks/useProducts'
 import { PRODUCT_TYPES } from '../productOptions'
-import { productSchema } from '../productSchema'
+import { createSchema, editSchema } from '../productSchema'
 
 const FORM_ID = 'product-form'
-
-const Columns = styled.div`
-  display: grid;
-  column-gap: 16px;
-
-  ${({ theme }) => theme.desktop} {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ant-picker,
-  .ant-input-number {
-    width: 100%;
-  }
-`
-
-// Enter confirms a typed date, and barcode scanners send it after each code. Neither
-// should save a form that may not be finished.
-const keepEnterInField = (event) => {
-  if (event.key === 'Enter') event.preventDefault()
-}
 
 const typeOptions = Object.entries(PRODUCT_TYPES).map(([value, label]) => ({ value, label }))
 
 /** Creates a product, or edits `product` when given. Mount it only while it is open. */
 export function ProductFormModal({ product, onClose }) {
+  const { can } = useAuth()
   const { message } = App.useApp()
   const create = useCreateProduct()
   const update = useUpdateProduct()
+  const withStock = !product && can('inventory.manage')
   const form = useForm({
-    resolver: zodResolver(productSchema),
+    resolver: zodResolver(product ? editSchema : createSchema),
     defaultValues: {
       name: product?.name ?? '',
       product_type: product?.product_type,
       sku: product?.sku ?? '',
       barcode: product?.barcode ?? '',
-      expiry_date: product?.expiry_date ?? null,
       purchase_price: product?.purchase_price ?? null,
       selling_price: product?.selling_price ?? null,
       minimum_stock: product?.minimum_stock ?? 0,
       description: product?.description ?? '',
+      ...(!product && { opening_quantity: null, batch_number: '', expiry_date: null }),
     },
   })
   const { formError, run } = useServerErrors(form)
 
   const onSubmit = async (values) => {
-    const body = {
-      ...values,
-      barcode: values.barcode || null,
-      purchase_price: values.purchase_price || null,
-      description: values.description || null,
-    }
+    const body = emptyToNull(values)
     const saved = await run(() =>
       product ? update.mutateAsync({ id: product.id, ...body }) : create.mutateAsync(body),
     )
@@ -70,10 +54,6 @@ export function ProductFormModal({ product, onClose }) {
       onClose()
     }
   }
-
-  const amountInput = (field) => (
-    <InputNumber {...field} stringMode min="0" precision={2} controls={false} prefix="Rs" />
-  )
 
   return (
     <Modal
@@ -90,46 +70,71 @@ export function ProductFormModal({ product, onClose }) {
         <FormField control={form.control} name="name" label="Product name">
           {(field) => <Input {...field} autoFocus />}
         </FormField>
-        <Columns>
+        <FormColumns>
           <FormField control={form.control} name="product_type" label="Product type">
             {(field) => <Radio.Group {...field} options={typeOptions} />}
           </FormField>
           <FormField
             control={form.control}
-            name="expiry_date"
-            label="Expiry date"
-            hint="Leave empty only if the product never expires."
+            name="minimum_stock"
+            label="Minimum stock level"
+            hint="At this many units or fewer, the product is shown as low."
           >
-            {({ value, onChange, ...field }) => (
-              <DatePicker
-                {...field}
-                format="DD MMM YYYY"
-                onKeyDown={keepEnterInField}
-                value={value ? dayjs(value) : null}
-                onChange={(date) => onChange(date ? date.format('YYYY-MM-DD') : null)}
-              />
-            )}
+            {(field) => <QuantityInput {...field} />}
           </FormField>
-          <FormField control={form.control} name="sku" label="SKU">
+          <FormField
+            control={form.control}
+            name="sku"
+            label="SKU"
+            hint="Your own short code for this product, such as PAN-500."
+          >
             {(field) => <Input {...field} />}
           </FormField>
-          <FormField control={form.control} name="barcode" label="Barcode (optional)">
+          <FormField
+            control={form.control}
+            name="barcode"
+            label="Barcode (optional)"
+            hint="The number printed on the pack."
+          >
             {(field) => <Input {...field} onKeyDown={keepEnterInField} />}
           </FormField>
           <FormField control={form.control} name="selling_price" label="Selling price">
-            {amountInput}
+            {(field) => <AmountInput {...field} />}
           </FormField>
           <FormField
             control={form.control}
             name="purchase_price"
             label="Purchase price (optional)"
           >
-            {amountInput}
+            {(field) => <AmountInput {...field} />}
           </FormField>
-          <FormField control={form.control} name="minimum_stock" label="Minimum stock level">
-            {(field) => <InputNumber {...field} min={0} precision={0} />}
-          </FormField>
-        </Columns>
+          {withStock && (
+            <>
+              <FormField
+                control={form.control}
+                name="opening_quantity"
+                label="Quantity in stock now (optional)"
+              >
+                {(field) => <QuantityInput {...field} />}
+              </FormField>
+              <FormField
+                control={form.control}
+                name="expiry_date"
+                label="Expiry date of this stock"
+                hint="Leave empty only if it never expires."
+              >
+                {(field) => <DateInput {...field} />}
+              </FormField>
+              <FormField
+                control={form.control}
+                name="batch_number"
+                label="Batch number (optional)"
+              >
+                {(field) => <Input {...field} onKeyDown={keepEnterInField} />}
+              </FormField>
+            </>
+          )}
+        </FormColumns>
         <FormField control={form.control} name="description" label="Description (optional)">
           {(field) => <Input.TextArea {...field} rows={2} />}
         </FormField>

@@ -7,6 +7,9 @@ const permissions = [
   'products.view',
   'products.manage',
   'inventory.view',
+  'inventory.manage',
+  'stock_adjustments.create',
+  'stock_adjustments.reverse',
   'users.view',
   'users.manage',
   'roles.view',
@@ -51,6 +54,42 @@ export const product = (id, name, extra) => ({
   minimum_stock: 0,
   description: null,
   is_active: true,
+  stock_quantity: 40,
+  usable_quantity: 40,
+  stock_level: 'in_stock',
+  ...extra,
+})
+
+export const batch = (id, extra) => ({
+  id,
+  product: { id: 1, name: 'Surgical gloves', sku: 'SKU-1' },
+  batch_number: `LOT-${id}`,
+  expiry_date: '2030-01-31',
+  expiry_status: 'normal',
+  manufacturing_date: null,
+  unit_cost: '90.00',
+  on_hold: false,
+  quantity: 40,
+  ...extra,
+})
+
+export const movement = (id, extra) => ({
+  id,
+  occurred_at: '2026-12-24T20:30:00Z',
+  kind: 'received',
+  product: { id: 1, name: 'Surgical gloves', sku: 'SKU-1' },
+  batch_id: 1,
+  batch_number: 'LOT-1',
+  expiry_date: '2030-01-31',
+  quantity: 40,
+  previous_quantity: 0,
+  new_quantity: 40,
+  unit_cost: '90.00',
+  reference: null,
+  note: null,
+  user_name: 'Test Admin',
+  reverses_id: null,
+  reversed_by_id: null,
   ...extra,
 })
 
@@ -58,12 +97,22 @@ export const summary = {
   total_products: 12,
   surgical_products: 5,
   other_products: 7,
+  total_stock: 1250,
+  low_stock: 4,
   expiry_warning: 3,
   expiry_danger: 2,
   expired: 1,
-  expiring_products: [
-    product(9, 'Old gauze', { expiry_date: '2020-01-01', expiry_status: 'expired' }),
+  expiring_batches: [
+    batch(9, {
+      product: { id: 9, name: 'Old gauze', sku: 'G' },
+      expiry_date: '2020-01-01',
+      expiry_status: 'expired',
+    }),
   ],
+  low_stock_products: [
+    product(8, 'Face masks', { usable_quantity: 0, stock_quantity: 0, stock_level: 'out' }),
+  ],
+  recent_movements: [movement(5, { product: { id: 7, name: 'Bandage', sku: 'B' } })],
 }
 
 /**
@@ -77,7 +126,19 @@ export function fakeApi(overrides = {}) {
     'POST /auth/refresh': session(),
     'GET /health/ready': { status: 'ok' },
     'GET /dashboard/summary': summary,
+    'GET /settings': {
+      business_name: 'ZK Pharmacy Management System',
+      currency_code: 'PKR',
+      timezone: 'Asia/Karachi',
+      expiry_warning_months: 6,
+      expiry_danger_months: 3,
+      expiry_required_surgical: false,
+      expiry_required_other: false,
+    },
     'GET /products': pageOf(product(1, 'Surgical gloves')),
+    'GET /inventory/stock': pageOf(product(1, 'Surgical gloves')),
+    'GET /inventory/products/1/batches': [batch(1)],
+    'GET /inventory/movements': pageOf(movement(1)),
     ...overrides,
   }
   apiClient.defaults.adapter = async (config) => {

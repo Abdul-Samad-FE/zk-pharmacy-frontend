@@ -13,6 +13,7 @@ import { formatAmount } from '../../../utils/money'
 import { useAuth } from '../../auth/AuthContext'
 import { ExpiryTag } from '../components/ExpiryTag'
 import { ProductFormModal } from '../components/ProductFormModal'
+import { StockLevel } from '../components/StockLevel'
 import { useProducts, useUpdateProduct } from '../hooks/useProducts'
 import { EXPIRY_STATUSES, PRODUCT_TYPES, toOptions } from '../productOptions'
 
@@ -43,7 +44,7 @@ export function ProductsPage() {
   const confirmDeactivate = (product) =>
     modal.confirm({
       title: `Deactivate ${product.name}?`,
-      content: 'It will no longer be counted on the dashboard. You can activate it again.',
+      content: 'Stock can no longer be added to it. You can activate it again.',
       okText: 'Deactivate',
       okButtonProps: { danger: true },
       onOk: () => setActive(product, false),
@@ -71,9 +72,14 @@ export function ProductsPage() {
     { title: 'SKU', dataIndex: 'sku' },
     { title: 'Type', dataIndex: 'product_type', render: (type) => PRODUCT_TYPES[type] },
     {
-      title: 'Expiry',
-      dataIndex: 'expiry_date',
-      render: (_, product) => <ExpiryTag product={product} />,
+      title: 'Usable stock',
+      key: 'stock',
+      render: (_, product) => <StockLevel product={product} />,
+    },
+    {
+      title: 'Earliest expiry',
+      key: 'expiry',
+      render: (_, product) => <ExpiryTag item={product} />,
     },
     { title: 'Selling price', dataIndex: 'selling_price', align: 'right', render: formatAmount },
     { title: 'Status', dataIndex: 'is_active', render: (active) => <StatusTag active={active} /> },
@@ -84,7 +90,7 @@ export function ProductsPage() {
     <>
       <PageHeader
         title="Products"
-        description="Stock quantities are added with the inventory module."
+        description="The catalogue. Add and remove stock under Stock Overview."
         extra={
           canManage && (
             <Button

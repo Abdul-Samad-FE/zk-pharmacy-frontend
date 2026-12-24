@@ -52,17 +52,27 @@ test('opening a page without permission requests no data', async () => {
   expect(api.requests('GET /users')).toHaveLength(0)
 })
 
-test('dashboard shows API figures and marks stock figures as unavailable', async () => {
+test('dashboard shows API figures, linked to the matching stock', async () => {
   fakeApi()
   renderApp('/')
   const figure = async (label) => (await screen.findByText(label)).nextSibling
   expect(await figure('Expiry Warning')).toHaveTextContent('3')
-  expect(await figure('Low Stock')).toHaveTextContent('Not available yet')
-  expect(within(await figure('Expiry Danger')).getByRole('link')).toHaveAttribute(
+  expect(await figure('Total Stock (units)')).toHaveTextContent('1,250')
+  expect(within(await figure('Low or Out of Stock')).getByRole('link')).toHaveAttribute(
     'href',
-    '/inventory/products?is_active=true&expiry_status=danger',
+    '/inventory/stock?stock_level=low_or_out',
   )
-  expect(screen.getByText('Old gauze')).toBeInTheDocument()
+  for (const name of ['Old gauze', 'Face masks', 'Bandage']) {
+    expect(screen.getByText(name)).toBeInTheDocument()
+  }
+})
+
+test('the bell lists what needs attention', async () => {
+  fakeApi()
+  renderApp('/admin/settings')
+  await userEvent.click(await screen.findByRole('button', { name: /some need attention/ }))
+  const link = await screen.findByRole('link', { name: '1 product with expired stock' })
+  expect(link).toHaveAttribute('href', '/inventory/stock?expiry_status=expired')
 })
 
 test('a failed request shows the reason and can be retried', async () => {
@@ -80,7 +90,6 @@ test('a failed request shows the reason and can be retried', async () => {
 
 test.each([
   ['/sales', 'Coming soon'],
-  ['/inventory/stock', 'Not built yet'],
   ['/nowhere', 'There is nothing at this address.'],
 ])('%s says "%s"', async (path, text) => {
   fakeApi()

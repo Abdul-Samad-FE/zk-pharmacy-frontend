@@ -6,5 +6,7 @@ export function useSummary() {
   return useQuery({
     queryKey: ['dashboard', 'summary'],
     queryFn: ({ signal }) => fetchSummary(signal),
+    // Keeps the alerts current on a screen that is left open.
+    refetchInterval: 5 * 60_000,
   })
 }

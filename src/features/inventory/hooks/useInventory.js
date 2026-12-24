@@ -1,0 +1,46 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import * as inventoryApi from '../api/inventoryApi'
+
+export function useStock(params) {
+  return useQuery({
+    queryKey: ['inventory', 'stock', params],
+    queryFn: ({ signal }) => inventoryApi.fetchStock(params, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useBatches(params) {
+  return useQuery({
+    queryKey: ['inventory', 'batches', params],
+    queryFn: ({ signal }) => inventoryApi.fetchBatches(params, signal),
+  })
+}
+
+export function useMovements(params) {
+  return useQuery({
+    queryKey: ['inventory', 'movements', params],
+    queryFn: ({ signal }) => inventoryApi.fetchMovements(params, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+function useStockMutation(mutationFn) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    // Also after a failure: "not enough stock" means the figures shown are out of date.
+    onSettled: () =>
+      Promise.all(
+        ['inventory', 'products', 'dashboard'].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
+  })
+}
+
+export const useAddStock = () => useStockMutation(inventoryApi.addStock)
+export const useRemoveStock = () => useStockMutation(inventoryApi.removeStock)
+export const useRecordCount = () => useStockMutation(inventoryApi.recordCount)
+export const useReverseMovement = () => useStockMutation(inventoryApi.reverseMovement)
+export const useUpdateBatch = () => useStockMutation(inventoryApi.updateBatch)

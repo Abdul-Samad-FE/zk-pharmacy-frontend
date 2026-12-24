@@ -7,6 +7,8 @@ import { RequireAuth } from '../../features/auth/components/RequireAuth'
 import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { DashboardPage } from '../../features/dashboard/pages/DashboardPage'
+import { MovementsPage } from '../../features/inventory/pages/MovementsPage'
+import { StockPage } from '../../features/inventory/pages/StockPage'
 import { ProductsPage } from '../../features/products/pages/ProductsPage'
 import { RolesPage } from '../../features/roles/pages/RolesPage'
 import { SettingsPage } from '../../features/settings/pages/SettingsPage'
@@ -39,6 +41,14 @@ export const routes = [
             handle: { title: 'Dashboard', permission: 'dashboard.view' },
           },
           page('inventory/products', 'Products', 'products.view', <ProductsPage />, 'Inventory'),
+          page('inventory/stock', 'Stock Overview', 'inventory.view', <StockPage />, 'Inventory'),
+          page(
+            'inventory/movements',
+            'Stock Movements',
+            'inventory.view',
+            <MovementsPage />,
+            'Inventory',
+          ),
           ...plannedModules.map((module) =>
             page(
               module.path,

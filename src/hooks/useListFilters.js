@@ -15,6 +15,7 @@ export function useListFilters(...names) {
     isFiltered: Object.values(filters).some(Boolean),
     // A changed filter starts again from the first page.
     setFilter: (name, value) => write({ ...filters, [name]: value }),
+    setFilters: (values) => write({ ...filters, ...values }),
     setPage: (value) => write({ ...filters, page: String(value) }),
   }
 }

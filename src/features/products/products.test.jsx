@@ -72,7 +72,11 @@ test('adds a product, keeping the price as exact text', async () => {
   await userEvent.click(dialog.getByLabelText('Surgical'))
   await userEvent.type(dialog.getByLabelText('SKU'), 'BND-1')
   await userEvent.type(dialog.getByLabelText('Selling price'), '9999999999.99')
-  await userEvent.type(dialog.getByLabelText('Expiry date'), '24 Mar 2027{Enter}')
+  await userEvent.type(dialog.getByLabelText('Expiry date of this stock'), '24 Mar 2027{Enter}')
+  await save()
+  expect(await dialog.findByText('Enter how many units have this expiry date')).toBeInTheDocument()
+  expect(api.requests('POST /products')).toHaveLength(0)
+  await userEvent.type(dialog.getByLabelText('Quantity in stock now (optional)'), '25')
   await save()
   expect(await dialog.findByText(message)).toBeInTheDocument()
   expect(api.requests('POST /products')[0].body).toEqual({
@@ -80,6 +84,8 @@ test('adds a product, keeping the price as exact text', async () => {
     product_type: 'surgical',
     sku: 'BND-1',
     barcode: null,
+    opening_quantity: 25,
+    batch_number: null,
     expiry_date: '2027-03-24',
     purchase_price: null,
     selling_price: '9999999999.99',

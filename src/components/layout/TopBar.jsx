@@ -1,10 +1,10 @@
-import { App, Button, Dropdown, Popover } from 'antd'
-import { Bell, CircleUserRound, Menu as MenuIcon } from 'lucide-react'
+import { App, Button, Dropdown } from 'antd'
+import { CircleUserRound, Menu as MenuIcon } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import styled from 'styled-components'
 
 import { useAuth } from '../../features/auth/AuthContext'
-import { EmptyState } from '../feedback/EmptyState'
+import { Alerts } from './Alerts'
 import { Breadcrumbs } from './Breadcrumbs'
 
 const Bar = styled.header`
@@ -37,7 +37,7 @@ const MenuButton = styled(Button)`
 
 export function TopBar({ onOpenMenu }) {
   const navigate = useNavigate()
-  const { user, signOut } = useAuth()
+  const { user, can, signOut } = useAuth()
   const { message } = App.useApp()
 
   const handleSignOut = async () => {
@@ -59,19 +59,7 @@ export function TopBar({ onOpenMenu }) {
       <Crumbs>
         <Breadcrumbs />
       </Crumbs>
-      <Popover
-        trigger="click"
-        placement="bottomRight"
-        title="Notifications"
-        content={
-          <EmptyState
-            title="No notifications"
-            hint="Low-stock and expiry alerts will appear here once inventory is added."
-          />
-        }
-      >
-        <Button type="text" aria-label="Notifications" icon={<Bell size={18} />} />
-      </Popover>
+      {can('dashboard.view') && can('inventory.view') && <Alerts />}
       <Dropdown
         trigger={['click']}
         placement="bottomRight"

@@ -3,10 +3,13 @@ import styled from 'styled-components'
 
 import { PageHeader } from '../../../components/common/PageHeader'
 import { Panel } from '../../../components/common/Panel'
-import { EmptyState } from '../../../components/feedback/EmptyState'
 import { ErrorState } from '../../../components/feedback/ErrorState'
+import { formatDateTime } from '../../../utils/dateTime'
 import { useAuth } from '../../auth/AuthContext'
-import { ExpiringProducts } from '../components/ExpiringProducts'
+import { MOVEMENT_KINDS } from '../../inventory/movementKinds'
+import { ExpiryTag } from '../../products/components/ExpiryTag'
+import { StockLevel } from '../../products/components/StockLevel'
+import { RowList } from '../components/RowList'
 import { SummaryStrip } from '../components/SummaryStrip'
 import { SystemStatus } from '../components/SystemStatus'
 import { useSummary } from '../hooks/useSummary'
@@ -21,71 +24,104 @@ const Widgets = styled.div`
   }
 `
 
-function Figures({ summary, linked }) {
-  const list = (query) => (linked ? `/inventory/products?is_active=true${query}` : undefined)
+function figuresOf(summary, can) {
+  const products = (query = '') =>
+    can('products.view') ? `/inventory/products?is_active=true${query}` : undefined
+  const stock = (query = '') =>
+    can('inventory.view') ? `/inventory/stock${query}` : undefined
+  return [
+    { label: 'Total Products', value: summary.total_products, to: products() },
+    {
+      label: 'Surgical Products',
+      value: summary.surgical_products,
+      to: products('&product_type=surgical'),
+    },
+    { label: 'Other Products', value: summary.other_products, to: products('&product_type=other') },
+    { label: 'Total Stock (units)', value: summary.total_stock, to: stock() },
+    {
+      label: 'Low or Out of Stock',
+      value: summary.low_stock,
+      tone: 'warning',
+      to: stock('?stock_level=low_or_out'),
+    },
+    {
+      label: 'Expiry Warning',
+      value: summary.expiry_warning,
+      tone: 'warning',
+      to: stock('?expiry_status=warning'),
+    },
+    {
+      label: 'Expiry Danger',
+      value: summary.expiry_danger,
+      tone: 'danger',
+      to: stock('?expiry_status=danger'),
+    },
+    {
+      label: 'Expired',
+      value: summary.expired,
+      tone: 'danger',
+      to: stock('?expiry_status=expired'),
+    },
+  ]
+}
+
+function StockPanels({ summary }) {
   return (
-    <SummaryStrip
-      figures={[
-        { label: 'Total Products', value: summary.total_products, to: list('') },
-        {
-          label: 'Surgical Products',
-          value: summary.surgical_products,
-          to: list('&product_type=surgical'),
-        },
-        { label: 'Other Products', value: summary.other_products, to: list('&product_type=other') },
-        // Stays without a value until the inventory module exists.
-        { label: 'Low Stock' },
-        {
-          label: 'Expiry Warning',
-          value: summary.expiry_warning,
-          tone: 'warning',
-          to: list('&expiry_status=warning'),
-        },
-        {
-          label: 'Expiry Danger',
-          value: summary.expiry_danger,
-          tone: 'danger',
-          to: list('&expiry_status=danger'),
-        },
-        {
-          label: 'Expired',
-          value: summary.expired,
-          tone: 'danger',
-          to: list('&expiry_status=expired'),
-        },
-        { label: 'Total Stock' },
-      ]}
-    />
+    <Widgets>
+      <Panel title="Expiring soonest" flush>
+        <RowList
+          items={summary.expiring_batches}
+          emptyText="Nothing is close to expiry"
+          renderName={(batch) => (
+            <>
+              {batch.product.name} <small>{batch.quantity} units</small>
+            </>
+          )}
+          renderValue={(batch) => <ExpiryTag item={batch} />}
+        />
+      </Panel>
+      <Panel title="Low or out of stock" flush>
+        <RowList
+          items={summary.low_stock_products}
+          emptyText="Everything is above its minimum"
+          renderName={(product) => product.name}
+          renderValue={(product) => <StockLevel product={product} />}
+        />
+      </Panel>
+      <Panel title="Recent stock movements" flush>
+        <RowList
+          items={summary.recent_movements}
+          emptyText="No movements yet"
+          renderName={(movement) => (
+            <>
+              {movement.product.name}{' '}
+              <small>
+                {MOVEMENT_KINDS[movement.kind]}, {formatDateTime(movement.occurred_at)}
+              </small>
+            </>
+          )}
+          renderValue={(movement) =>
+            movement.quantity > 0 ? `+${movement.quantity}` : `−${-movement.quantity}`
+          }
+        />
+      </Panel>
+    </Widgets>
   )
 }
 
 export function DashboardPage() {
   const { can } = useAuth()
   const summary = useSummary()
-  const canViewProducts = can('products.view')
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        description="Active products. Stock figures appear once inventory is added."
-        extra={<SystemStatus />}
-      />
+      <PageHeader title="Dashboard" description="Active products." extra={<SystemStatus />} />
       {summary.isPending && <Skeleton active />}
       {summary.isError && <ErrorState error={summary.error} onRetry={summary.refetch} />}
       {summary.data && (
         <>
-          <Figures summary={summary.data} linked={canViewProducts} />
-          <Widgets>
-            {canViewProducts && (
-              <Panel title="Expiring soonest" flush>
-                <ExpiringProducts products={summary.data.expiring_products} />
-              </Panel>
-            )}
-            <Panel title="Recent stock movements" flush>
-              <EmptyState title="No movements yet" hint="Comes with the inventory module." />
-            </Panel>
-          </Widgets>
+          <SummaryStrip figures={figuresOf(summary.data, can)} />
+          {can('inventory.view') && <StockPanels summary={summary.data} />}
         </>
       )}
     </>

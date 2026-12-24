@@ -1,0 +1,39 @@
+import { Modal } from 'antd'
+
+import { Form } from '../../../components/common/Form'
+import { useServerErrors } from '../../../hooks/useServerErrors'
+import { emptyToNull } from '../../../utils/fields'
+
+const FORM_ID = 'stock-form'
+
+/** The frame shared by the stock dialogs. `save` receives the values and does the request. */
+export function StockFormModal({ title, okText, danger, form, save, onSaved, onClose, children }) {
+  const { formError, run } = useServerErrors(form)
+
+  const onSubmit = async (values) => {
+    let result
+    const saved = await run(async () => {
+      result = await save(emptyToNull(values))
+    })
+    if (saved) {
+      onClose()
+      onSaved(result)
+    }
+  }
+
+  return (
+    <Modal
+      open
+      title={title}
+      okText={okText}
+      okButtonProps={{ htmlType: 'submit', form: FORM_ID, danger }}
+      confirmLoading={form.formState.isSubmitting}
+      onCancel={onClose}
+      mask={{ closable: false }}
+    >
+      <Form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)} error={formError}>
+        {children}
+      </Form>
+    </Modal>
+  )
+}

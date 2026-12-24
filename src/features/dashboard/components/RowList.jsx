@@ -1,7 +1,6 @@
 import styled from 'styled-components'
 
 import { EmptyState } from '../../../components/feedback/EmptyState'
-import { ExpiryTag } from '../../products/components/ExpiryTag'
 
 const List = styled.ul`
   margin: 0;
@@ -19,18 +18,22 @@ const List = styled.ul`
   li + li {
     border-top: 1px solid ${({ theme }) => theme.color.border};
   }
+
+  small {
+    color: ${({ theme }) => theme.color.textSecondary};
+    font-size: 13px;
+  }
 `
 
-export function ExpiringProducts({ products }) {
-  if (products.length === 0) {
-    return <EmptyState title="Nothing is close to expiry" />
-  }
+/** Short dashboard list with one name and one value on each line. */
+export function RowList({ items, emptyText, renderName, renderValue }) {
+  if (items.length === 0) return <EmptyState title={emptyText} />
   return (
     <List>
-      {products.map((product) => (
-        <li key={product.id}>
-          <span>{product.name}</span>
-          <ExpiryTag product={product} />
+      {items.map((item) => (
+        <li key={item.id}>
+          <span>{renderName(item)}</span>
+          <span>{renderValue(item)}</span>
         </li>
       ))}
     </List>
