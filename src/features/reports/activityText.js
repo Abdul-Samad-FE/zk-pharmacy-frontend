@@ -10,6 +10,8 @@ const ACTIONS = {
   'product.created': 'Added a product',
   'product.updated': 'Edited a product',
   'role.updated': 'Changed permissions',
+  'sale.created': 'Completed a sale',
+  'sale.returned': 'Took back sold items',
   'settings.updated': 'Changed settings',
   'system.seed': 'Added default data',
   'user.created': 'Added a user',

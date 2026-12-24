@@ -2,7 +2,7 @@
 
 React 19, Vite, Ant Design 6, styled-components and TanStack Query.
 
-**Status: 0.5.0.** Sign-in, users, roles and permissions, settings, products, stock, movement history, dashboard, alerts, reports and activity history work. Sales screens do not exist yet.
+**Status: 0.6.0.** Sign-in, users, roles and permissions, settings, products, stock, movement history, dashboard, alerts, sales with receipts and returns, reports and activity history work.
 
 ## Setup
 
@@ -39,4 +39,3 @@ The JWT access token stays in memory (`src/services/apiClient.js`) and is never 
 | `src/features/<name>/` | One folder per feature: `api`, `hooks`, `components`, `pages` |
 | `src/services/apiClient.js` | The only Axios instance, with interceptors |
 | `src/styles/` | Design tokens and Ant Design theme |
-| `src/constants/plannedModules.js` | Screens in the navigation that are not built yet |

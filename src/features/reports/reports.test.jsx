@@ -35,9 +35,9 @@ const stockValue = {
   totals: [{ ...valueRow, products: 3, value: '10000000000.01' }],
 }
 
-test('stock value opens first, with exact amounts and totals', async () => {
+test('stock value has exact amounts and totals', async () => {
   fakeApi({ 'GET /reports/stock-value': stockValue })
-  renderApp('/reports')
+  renderApp('/reports/stock-value')
   expect((await rowOf('Gloves')).getByText(/9,999,999,999\.99$/)).toBeInTheDocument()
   expect(screen.getByText('Surgical (3 products)')).toBeInTheDocument()
   expect(screen.getByText(/10,000,000,000\.01/)).toBeInTheDocument()
@@ -59,6 +59,41 @@ test('switching reports drops the filters of the previous one', async () => {
   expect(api.requests('GET /reports/expiry')[0].params).toEqual({ page: 1, page_size: 20 })
 })
 
+test('sales open first, by day and without product filters', async () => {
+  const figures = {
+    sales: 2,
+    gross: '55.00',
+    discounts: '5.00',
+    refunds: '18.00',
+    net: '32.00',
+    cash: '36.00',
+    card: '5.00',
+    transfer: '-9.00',
+  }
+  fakeApi({
+    'GET /reports/sales': { ...pageOf({ day: '2026-12-24', ...figures }), totals: figures },
+  })
+  renderApp('/reports')
+  expect((await rowOf('24 Dec 2026')).getByText(/-.*9\.00/)).toBeInTheDocument()
+  expect(screen.queryByLabelText('Filter by type')).not.toBeInTheDocument()
+})
+
+test('profit is left out, not guessed, when units have no cost', async () => {
+  const figures = {
+    units_sold: 3,
+    units_returned: 0,
+    net: '14.00',
+    cost: null,
+    profit: null,
+    units_without_cost: 3,
+  }
+  const row = { id: 1, name: 'Drops', product_code: 'DRP', ...figures }
+  fakeApi({ 'GET /reports/product-sales': { ...pageOf(row), totals: figures } })
+  renderApp('/reports/profit')
+  expect((await rowOf('Drops')).getAllByText('–')).toHaveLength(2)
+  expect(screen.getByText('without 3 units that have no cost')).toBeInTheDocument()
+})
+
 test('low stock shows how much is missing', async () => {
   fakeApi({
     'GET /reports/low-stock': pageOf(
@@ -78,6 +113,7 @@ test('stock changes start with this month, by the date in Karachi', async () => 
     product_code: 'GLV',
     opening: 10,
     added: 5,
+    sold: 0,
     issued: -3,
     written_off: 0,
     corrected: 0,
@@ -143,7 +179,7 @@ test('without the permission there is no report and no request', async () => {
   const api = fakeApi({ 'POST /auth/refresh': session(assistant) })
   renderApp('/reports')
   expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument()
-  await waitFor(() => expect(api.requests('GET /reports/stock-value')).toHaveLength(0))
+  await waitFor(() => expect(api.requests('GET /reports/sales')).toHaveLength(0))
 })
 
 test('an unknown report says so', async () => {

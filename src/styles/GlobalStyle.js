@@ -17,6 +17,32 @@ export const GlobalStyle = createGlobalStyle`
     outline-offset: 2px;
   }
 
+  /* With a receipt open, only the receipt is printed. */
+  @media print {
+    body:has(.receipt) > *:not(:has(.receipt)),
+    body:has(.receipt) .no-print,
+    .ant-modal-mask, .ant-modal-header, .ant-modal-footer, .ant-modal-close {
+      display: none !important;
+    }
+
+    body:has(.receipt) {
+      background: none;
+      overflow: visible !important;
+
+      .ant-modal-root, .ant-modal-wrap, .ant-modal, .ant-modal-container, .ant-modal-content {
+        position: static !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        transform: none !important;
+      }
+    }
+
+    .receipt { margin: 0 !important; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

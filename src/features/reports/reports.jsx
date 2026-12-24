@@ -1,4 +1,4 @@
-import { pharmacyToday } from '../../utils/dateTime'
+import { formatDate, pharmacyToday } from '../../utils/dateTime'
 import { formatAmount } from '../../utils/money'
 import { formatChange, formatCount } from '../../utils/numbers'
 import { batchName } from '../inventory/movementKinds'
@@ -27,8 +27,80 @@ const typeColumn = {
 
 const changeOrDash = (value) => (value === 0 ? '–' : formatChange(value))
 
+// This month, unless other dates are chosen.
+const thisMonth = () => {
+  const today = pharmacyToday()
+  return { date_from: `${today.slice(0, 8)}01`, date_to: today }
+}
+
 /** Address in the browser -> how the report is loaded and shown. */
 export const REPORTS = {
+  sales: {
+    label: 'Sales',
+    path: '/reports/sales',
+    description: 'Money taken each day. A refund counts on the day it was given.',
+    emptyText: 'No sales in this period',
+    rowKey: 'day',
+    byProduct: false,
+    get defaultPeriod() {
+      return thisMonth()
+    },
+    columns: [
+      { title: 'Date', dataIndex: 'day', render: formatDate },
+      count('Sales', 'sales'),
+      count('Before discount', 'gross', formatAmount),
+      count('Discounts', 'discounts', formatAmount),
+      count('Refunds', 'refunds', formatAmount),
+      count('Net sales', 'net', formatAmount),
+      count('Cash', 'cash', formatAmount),
+      count('Card', 'card', formatAmount),
+      count('Transfer', 'transfer', formatAmount),
+    ],
+    renderTotals: ({ totals }) => (
+      <Totals
+        items={[
+          ['Net sales', formatAmount(totals.net), `${formatCount(totals.sales)} sales`],
+          ['Cash', formatAmount(totals.cash)],
+          ['Card', formatAmount(totals.card)],
+          ['Transfer', formatAmount(totals.transfer)],
+          ['Refunds', formatAmount(totals.refunds)],
+        ]}
+      />
+    ),
+  },
+  profit: {
+    label: 'Product sales and profit',
+    path: '/reports/product-sales',
+    description:
+      'Gross profit is net sales minus the cost of the batches sold. Units without a cost are left out of cost and profit.',
+    emptyText: 'Nothing was sold in this period',
+    get defaultPeriod() {
+      return thisMonth()
+    },
+    columns: [
+      ...productColumns,
+      count('Sold', 'units_sold'),
+      count('Returned', 'units_returned'),
+      count('Net sales', 'net', formatAmount),
+      count('Cost', 'cost', formatAmount),
+      count('Gross profit', 'profit', formatAmount),
+      count('Units without a cost', 'units_without_cost'),
+    ],
+    renderTotals: ({ totals }) => (
+      <Totals
+        items={[
+          ['Net sales', formatAmount(totals.net), `${formatCount(totals.units_sold)} units sold`],
+          ['Cost', formatAmount(totals.cost)],
+          [
+            'Gross profit',
+            formatAmount(totals.profit),
+            totals.units_without_cost > 0 &&
+              `without ${formatCount(totals.units_without_cost)} units that have no cost`,
+          ],
+        ]}
+      />
+    ),
+  },
   'stock-value': {
     label: 'Stock value',
     path: '/reports/stock-value',
@@ -98,15 +170,14 @@ export const REPORTS = {
     description:
       'Units at the start and end of the period, and what changed. Reversed entries are left out.',
     emptyText: 'No stock moved in this period',
-    // This month, unless other dates are chosen.
     get defaultPeriod() {
-      const today = pharmacyToday()
-      return { date_from: `${today.slice(0, 8)}01`, date_to: today }
+      return thisMonth()
     },
     columns: [
       ...productColumns,
       count('At the start', 'opening'),
       count('Added', 'added', changeOrDash),
+      count('Sold', 'sold', changeOrDash),
       count('Issued', 'issued', changeOrDash),
       count('Damaged, expired, lost', 'written_off', changeOrDash),
       count('Count corrections', 'corrected', changeOrDash),

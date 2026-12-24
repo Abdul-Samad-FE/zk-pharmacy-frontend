@@ -20,7 +20,7 @@ const NO_DEFAULTS = {}
 
 /**
  * One report: filters, totals, table and export.
- * `statusOptions` adds an expiry filter; `defaultPeriod` adds a date range that is always set.
+ * `byProduct` offers search and product type. `statusOptions` adds an expiry filter; `defaultPeriod` adds a date range that is always set.
  */
 export function ReportView({
   path,
@@ -28,12 +28,13 @@ export function ReportView({
   columns,
   emptyText,
   statusOptions,
+  rowKey,
+  byProduct = true,
   defaultPeriod = NO_DEFAULTS,
   renderTotals,
 }) {
   const { filters, page, setFilter, setFilters, setPage } = useListFilters(
-    'search',
-    'product_type',
+    ...(byProduct ? ['search', 'product_type'] : []),
     ...(statusOptions ? ['expiry_status'] : []),
     ...Object.keys(defaultPeriod),
   )
@@ -48,14 +49,16 @@ export function ReportView({
         label="Search report"
         placeholder="Product name or code"
         search={filters.search}
-        onSearch={(value) => setFilter('search', value)}
+        onSearch={byProduct ? (value) => setFilter('search', value) : undefined}
       >
-        <Select
-          aria-label="Filter by type"
-          value={filters.product_type}
-          onChange={(value) => setFilter('product_type', value)}
-          options={toOptions(PRODUCT_TYPES, 'All types')}
-        />
+        {byProduct && (
+          <Select
+            aria-label="Filter by type"
+            value={filters.product_type}
+            onChange={(value) => setFilter('product_type', value)}
+            options={toOptions(PRODUCT_TYPES, 'All types')}
+          />
+        )}
         {statusOptions && (
           <Select
             aria-label="Filter by expiry"
@@ -70,7 +73,13 @@ export function ReportView({
         <ExportButton path={path} params={params} />
       </FilterBar>
       {report.data && renderTotals?.(report.data)}
-      <DataTable query={report} columns={columns} emptyText={emptyText} onPageChange={setPage} />
+      <DataTable
+        query={report}
+        rowKey={rowKey}
+        columns={columns}
+        emptyText={emptyText}
+        onPageChange={setPage}
+      />
     </Panel>
   )
 }

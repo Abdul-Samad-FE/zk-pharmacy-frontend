@@ -18,6 +18,7 @@ import { useReport } from '../hooks/useReport'
 const PATH = '/activity'
 
 const AREAS = {
+  sales: 'Sales',
   stock: 'Stock',
   products: 'Products',
   users: 'Users and permissions',

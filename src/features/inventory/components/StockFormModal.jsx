@@ -6,8 +6,18 @@ import { emptyToNull } from '../../../utils/fields'
 
 const FORM_ID = 'stock-form'
 
-/** The frame shared by the stock dialogs. `save` receives the values and does the request. */
-export function StockFormModal({ title, okText, danger, form, save, onSaved, onClose, children }) {
+/** The frame shared by the stock and return dialogs. `save` receives the values and does the request. */
+export function StockFormModal({
+  title,
+  okText,
+  okDisabled,
+  danger,
+  form,
+  save,
+  onSaved,
+  onClose,
+  children,
+}) {
   const { formError, run } = useServerErrors(form)
 
   const onSubmit = async (values) => {
@@ -26,7 +36,7 @@ export function StockFormModal({ title, okText, danger, form, save, onSaved, onC
       open
       title={title}
       okText={okText}
-      okButtonProps={{ htmlType: 'submit', form: FORM_ID, danger }}
+      okButtonProps={{ htmlType: 'submit', form: FORM_ID, danger, disabled: okDisabled }}
       confirmLoading={form.formState.isSubmitting}
       onCancel={onClose}
       mask={{ closable: false }}

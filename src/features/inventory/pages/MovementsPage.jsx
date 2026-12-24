@@ -15,6 +15,9 @@ import { ReverseModal } from '../components/ReverseModal'
 import { useMovements } from '../hooks/useInventory'
 import { batchName, MOVEMENT_KINDS } from '../movementKinds'
 
+// Sales are corrected with a return in Sales History.
+const NOT_REVERSIBLE = ['reversal', 'sold', 'sale_return']
+
 export function MovementsPage() {
   const { can } = useAuth()
   const { filters, page, isFiltered, setFilter, setFilters, setPage } = useListFilters(
@@ -47,7 +50,7 @@ export function MovementsPage() {
             key: 'actions',
             render: (_, movement) => {
               if (movement.reversed_by_id) return <Tag>Reversed</Tag>
-              if (movement.kind === 'reversal') return null
+              if (NOT_REVERSIBLE.includes(movement.kind)) return null
               return (
                 <Button size="small" danger onClick={() => setReversing(movement)}>
                   Reverse

@@ -3,6 +3,8 @@ export const MOVEMENT_KINDS = {
   received: 'New stock',
   opening: 'Opening stock',
   returned: 'Returned',
+  sold: 'Sold',
+  sale_return: 'Returned by customer',
   issued: 'Issued',
   damaged: 'Damaged',
   expired: 'Expired',

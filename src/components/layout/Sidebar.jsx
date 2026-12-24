@@ -36,21 +36,10 @@ const BrandLink = styled(Link)`
   }
 `
 
-const Soon = styled.span`
-  margin-left: 8px;
-  color: ${({ theme }) => theme.color.onNavyMuted};
-  font-size: 12px;
-`
-
-const item = (path, label, Icon, soon = false) => ({
+const item = (path, label, Icon) => ({
   key: path,
   icon: <Icon size={16} aria-hidden />,
-  label: (
-    <Link to={path}>
-      {label}
-      {soon && <Soon>Coming soon</Soon>}
-    </Link>
-  ),
+  label: <Link to={path}>{label}</Link>,
 })
 
 const group = (label, children) => ({ key: label, type: 'group', label, children })
@@ -71,9 +60,9 @@ export function Sidebar({ onNavigate }) {
       ),
       ...allowed('reports.view', item('/reports', 'Reports', ChartNoAxesColumn)),
     ]),
-    group('Operations', [
-      item('/sales', 'Sales', ShoppingCart, true),
-      item('/sales/history', 'Sales History', History, true),
+    group('Sales', [
+      ...allowed('sales.create', item('/sales', 'New Sale', ShoppingCart)),
+      ...allowed('sales.view', item('/sales/history', 'Sales History', History)),
     ]),
     group('Administration', [
       ...allowed('users.view', item('/admin/users', 'Users', Users)),

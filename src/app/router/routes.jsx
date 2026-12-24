@@ -1,8 +1,6 @@
 import { AppShell } from '../../components/layout/AppShell'
 import { NotFound } from '../../components/feedback/NotFound'
-import { PlannedModule } from '../../components/feedback/PlannedModule'
 import { RouteError } from '../../components/feedback/RouteError'
-import { plannedModules } from '../../constants/plannedModules'
 import { RequireAuth } from '../../features/auth/components/RequireAuth'
 import { ChangePasswordPage } from '../../features/auth/pages/ChangePasswordPage'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
@@ -13,6 +11,8 @@ import { ProductsPage } from '../../features/products/pages/ProductsPage'
 import { ActivityPage } from '../../features/reports/pages/ActivityPage'
 import { ReportsPage } from '../../features/reports/pages/ReportsPage'
 import { RolesPage } from '../../features/roles/pages/RolesPage'
+import { NewSalePage } from '../../features/sales/pages/NewSalePage'
+import { SalesHistoryPage } from '../../features/sales/pages/SalesHistoryPage'
 import { SettingsPage } from '../../features/settings/pages/SettingsPage'
 import { UsersPage } from '../../features/users/pages/UsersPage'
 
@@ -52,15 +52,8 @@ export const routes = [
             'Inventory',
           ),
           page('reports/:report?', 'Reports', 'reports.view', <ReportsPage />, 'Inventory'),
-          ...plannedModules.map((module) =>
-            page(
-              module.path,
-              module.title,
-              module.permission,
-              <PlannedModule {...module} />,
-              module.group,
-            ),
-          ),
+          page('sales', 'New Sale', 'sales.create', <NewSalePage />, 'Sales'),
+          page('sales/history', 'Sales History', 'sales.view', <SalesHistoryPage />, 'Sales'),
           page('admin/users', 'Users', 'users.view', <UsersPage />, 'Administration'),
           page('admin/roles', 'Roles & Permissions', 'roles.view', <RolesPage />, 'Administration'),
           page(

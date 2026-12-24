@@ -24,8 +24,6 @@ const shared = [
   'Products',
   'Stock Overview',
   'Stock Movements',
-  'SalesComing soon',
-  'Sales HistoryComing soon',
 ]
 
 test('administrator navigation, with no department, supplier or purchase entries', async () => {
@@ -34,6 +32,8 @@ test('administrator navigation, with no department, supplier or purchase entries
   const labels = await navigationLabels()
   expect(labels.filter((label) => !shared.includes(label))).toEqual([
     'Reports',
+    'New Sale',
+    'Sales History',
     'Users',
     'Roles & Permissions',
     'Activity History',
@@ -91,7 +91,6 @@ test('a failed request shows the reason and can be retried', async () => {
 })
 
 test.each([
-  ['/sales', 'Coming soon'],
   ['/nowhere', 'There is nothing at this address.'],
 ])('%s says "%s"', async (path, text) => {
   fakeApi()
