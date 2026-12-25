@@ -139,6 +139,7 @@ export function ProductFormModal({ product, onAddStock, onClose }) {
                 control={form.control}
                 name="opening_quantity"
                 label="Quantity in stock now (optional)"
+                hint="Only stock you already have. For a new purchase, save first, then use Add stock."
               >
                 {(field) => <QuantityInput {...field} />}
               </FormField>

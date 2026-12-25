@@ -32,6 +32,13 @@ export function useMovements(params) {
   })
 }
 
+export function usePayments(movementId) {
+  return useQuery({
+    queryKey: ['inventory', 'payments', movementId],
+    queryFn: ({ signal }) => inventoryApi.fetchPayments(movementId, signal),
+  })
+}
+
 function useStockMutation(mutationFn) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -50,4 +57,6 @@ export const useAddStock = () => useStockMutation(inventoryApi.addStock)
 export const useRemoveStock = () => useStockMutation(inventoryApi.removeStock)
 export const useRecordCount = () => useStockMutation(inventoryApi.recordCount)
 export const useReverseMovement = () => useStockMutation(inventoryApi.reverseMovement)
+export const useRecordPayment = () => useStockMutation(inventoryApi.recordPayment)
+export const useCancelPayment = () => useStockMutation(inventoryApi.cancelPayment)
 export const useUpdateBatch = () => useStockMutation(inventoryApi.updateBatch)

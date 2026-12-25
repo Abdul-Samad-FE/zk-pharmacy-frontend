@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { SummaryStrip } from '../../../components/common/SummaryStrip'
 import { ErrorState } from '../../../components/feedback/ErrorState'
+import { formatAmount } from '../../../utils/money'
 import { formatCount } from '../../../utils/numbers'
 import { useStockSummary } from '../hooks/useInventory'
 
@@ -53,10 +54,36 @@ const figuresOf = (summary) => [
   },
 ]
 
+const creditFigures = (credit) => [
+  {
+    label: 'Credited Stock Quantity',
+    value: credit.quantity,
+    to: '/inventory/movements?group=credit',
+    hint: 'Units received on credit',
+  },
+  {
+    label: 'Credited Stock Value',
+    value: formatAmount(credit.cost),
+    hint: 'What those units cost',
+  },
+  {
+    label: 'Outstanding Credit Balance',
+    value: formatAmount(credit.outstanding),
+    to: '/inventory/movements?group=credit&unpaid=true',
+    hint: 'Still to be paid',
+  },
+]
+
 /** The figures above the stock list. Most of them filter the list. */
 export function StockFigures() {
   const summary = useStockSummary()
   if (summary.isPending) return <Skeleton active />
   if (summary.isError) return <ErrorState error={summary.error} onRetry={summary.refetch} />
-  return <SummaryStrip figures={figuresOf(summary.data)} />
+  const { credit } = summary.data
+  return (
+    <>
+      <SummaryStrip figures={figuresOf(summary.data)} />
+      {credit && <SummaryStrip figures={creditFigures(credit)} columns={3} />}
+    </>
+  )
 }

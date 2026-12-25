@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { App, Input, Select } from 'antd'
-import { useForm } from 'react-hook-form'
+import { App, Input, Radio, Select } from 'antd'
+import { useForm, useWatch } from 'react-hook-form'
+import styled from 'styled-components'
 import { z } from 'zod'
 
 import { FormField } from '../../../components/common/Form'
@@ -12,20 +13,66 @@ import {
 } from '../../../components/common/inputs'
 import { amount, optionalText, quantity, requiredDate } from '../../../utils/fields'
 import { keepEnterInField } from '../../../utils/keyboard'
+import { formatAmount, toPaisa } from '../../../utils/money'
 import { useAddStock } from '../hooks/useInventory'
 import { kindOptions } from '../movementKinds'
+import { PURCHASE_TYPES, rupees, totalCost } from '../purchases'
 import { StockFormModal } from './StockFormModal'
 
-const schema = z.object({
-  kind: z.string(),
-  quantity,
-  expiry_date: requiredDate,
-  batch_number: optionalText(50),
-  manufacturing_date: z.string().nullable(),
-  unit_cost: amount,
-  reference: optionalText(100),
-  note: optionalText(500),
-})
+const Totals = styled.p`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+`
+
+const purchaseOptions = Object.entries(PURCHASE_TYPES).map(([value, { label, hint }]) => ({
+  value,
+  label: `${label}: ${hint.toLowerCase()}`,
+}))
+
+// Checked even while other fields are still wrong, so all messages show at once.
+const purchaseRule = (field, message, isValid) => [
+  (values) => values.kind !== 'received' || isValid(values),
+  { path: [field], message, when: () => true },
+]
+
+const schema = z
+  .object({
+    kind: z.string(),
+    purchase_type: z.string().nullable(),
+    initial_payment: amount,
+    quantity,
+    expiry_date: requiredDate,
+    batch_number: optionalText(50),
+    manufacturing_date: z.string().nullable(),
+    unit_cost: amount,
+    reference: optionalText(100),
+    note: optionalText(500),
+  })
+  .refine(
+    ...purchaseRule('purchase_type', 'Choose counter or credit stock', (values) =>
+      Boolean(values.purchase_type),
+    ),
+  )
+  .refine(
+    ...purchaseRule('unit_cost', 'Enter what one unit cost', (values) => Boolean(values.unit_cost)),
+  )
+  .refine(
+    ...purchaseRule('initial_payment', 'This is more than the total cost', (values) => {
+      const cost = totalCost(values.quantity, values.unit_cost)
+      const paid = toPaisa(values.initial_payment)
+      return values.purchase_type !== 'credit' || cost === null || paid === null || paid <= cost
+    }),
+  )
+  // The server refuses payment details that do not belong to the entry.
+  .transform((values) => ({
+    ...values,
+    purchase_type: values.kind === 'received' ? values.purchase_type : null,
+    initial_payment:
+      values.kind === 'received' && values.purchase_type === 'credit'
+        ? values.initial_payment
+        : null,
+  }))
 
 export function AddStockModal({ product, onClose }) {
   const { message } = App.useApp()
@@ -34,6 +81,8 @@ export function AddStockModal({ product, onClose }) {
     resolver: zodResolver(schema),
     defaultValues: {
       kind: 'received',
+      purchase_type: null,
+      initial_payment: null,
       quantity: null,
       expiry_date: null,
       batch_number: '',
@@ -43,6 +92,15 @@ export function AddStockModal({ product, onClose }) {
       note: '',
     },
   })
+
+  const [kind, purchaseType, units, unitCost, paidNow] = useWatch({
+    control: form.control,
+    name: ['kind', 'purchase_type', 'quantity', 'unit_cost', 'initial_payment'],
+  })
+  const isPurchase = kind === 'received'
+  const isCredit = isPurchase && purchaseType === 'credit'
+  const cost = totalCost(units, unitCost)
+  const left = cost === null ? null : cost - (toPaisa(paidNow) ?? 0n)
 
   return (
     <StockFormModal
@@ -75,10 +133,43 @@ export function AddStockModal({ product, onClose }) {
         >
           {(field) => <DateInput {...field} />}
         </FormField>
-        <FormField control={form.control} name="unit_cost" label="Cost per unit (optional)">
+        <FormField control={form.control} name="unit_cost" label={isPurchase ? 'Cost per unit' : 'Cost per unit (optional)'}>
           {(field) => <AmountInput {...field} />}
         </FormField>
       </FormColumns>
+      {isPurchase && (
+        <>
+          <FormField control={form.control} name="purchase_type" label="How is this stock paid for?">
+            {({ id, ...field }) => (
+              <Radio.Group {...field} id={id} options={purchaseOptions} />
+            )}
+          </FormField>
+          {isCredit && (
+            <FormColumns>
+              <FormField
+                control={form.control}
+                name="initial_payment"
+                label="Paid now (optional)"
+                hint="Leave empty if nothing is paid yet. Record later payments in Stock Movements."
+              >
+                {(field) => <AmountInput {...field} />}
+              </FormField>
+            </FormColumns>
+          )}
+          {cost !== null && (
+            <Totals aria-live="polite">
+              <span>
+                Total stock cost: <strong>{formatAmount(rupees(cost))}</strong>
+              </span>
+              {isCredit && left >= 0n && (
+                <span>
+                  Left to pay: <strong>{formatAmount(rupees(left))}</strong>
+                </span>
+              )}
+            </Totals>
+          )}
+        </>
+      )}
       <FormField control={form.control} name="reference" label="Reference (optional)">
         {(field) => <Input {...field} />}
       </FormField>

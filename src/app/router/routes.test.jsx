@@ -86,6 +86,11 @@ test('dashboard shows cost and sales figures from the API', async () => {
     date_from: '2026-11-01',
     date_to: '2026-11-30',
   })
+  expect(await figure('Total Credit Stock Cost')).toHaveTextContent(/900\.30/)
+  expect(await figure('Total Credit Paid')).toHaveTextContent(/300\.10/)
+  expect(await figure('Outstanding Credit Balance')).toHaveTextContent(/600\.20/)
+  expect(await figure("Today's Credit Payments")).toHaveTextContent(/100\.05/)
+  expect(await figure('Monthly Credit Payments')).toHaveTextContent(/200\.10/)
   for (const label of ['Total Products', 'Total Stock Quantity', 'Low Stock Items']) {
     expect(screen.queryByText(label)).not.toBeInTheDocument()
   }
@@ -100,12 +105,14 @@ test('the dashboard says when nothing is sold and leaves out what is not allowed
     'GET /dashboard/kpis': {
       ...kpis,
       stock_cost: null,
+      credit: null,
       sales: { sections: ['general'], ...none },
     },
   })
   renderApp('/')
   expect(await figure('Total Sales Count')).toHaveTextContent('No sales recorded yet')
   expect(screen.queryByText('Total Stock Cost')).not.toBeInTheDocument()
+  expect(screen.queryByText('Total Credit Paid')).not.toBeInTheDocument()
 })
 
 test('stock figures are on Stock Overview, above the list they filter', async () => {
@@ -117,6 +124,9 @@ test('stock figures are on Stock Overview, above the list they filter', async ()
   expect(await figure('Surgical (OT) Stock')).toHaveTextContent('450')
   expect(await figure('Near Expiry Items')).toHaveTextContent('42 Danger, 3 Warning')
   expect(await figure('Expired Stock Items')).toHaveTextContent('1')
+  expect(await figure('Credited Stock Quantity')).toHaveTextContent('60')
+  expect(await figure('Credited Stock Value')).toHaveTextContent(/900\.30/)
+  expect(await figure('Outstanding Credit Balance')).toHaveTextContent(/600\.20/)
   await userEvent.click(within(await figure('Low Stock Items')).getByRole('link'))
   await waitFor(() =>
     expect(api.requests('GET /inventory/stock').at(-1).params).toMatchObject({

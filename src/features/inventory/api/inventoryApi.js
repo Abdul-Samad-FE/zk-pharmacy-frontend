@@ -19,5 +19,14 @@ export const recordCount = (values) => post('/inventory/counts', values)
 export const reverseMovement = ({ id, ...values }) =>
   post(`/inventory/movements/${id}/reverse`, values)
 
+export const fetchPayments = (movementId, signal) =>
+  get(`/inventory/movements/${movementId}/payments`, undefined, signal)
+
+export const recordPayment = ({ movementId, ...values }) =>
+  post(`/inventory/movements/${movementId}/payments`, values)
+
+export const cancelPayment = ({ id, ...values }) =>
+  post(`/inventory/payments/${id}/cancel`, values)
+
 export const updateBatch = async ({ id, ...values }) =>
   (await apiClient.patch(`/inventory/batches/${id}`, values)).data

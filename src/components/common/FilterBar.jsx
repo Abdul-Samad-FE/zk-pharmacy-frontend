@@ -4,6 +4,7 @@ import styled from 'styled-components'
 const Bar = styled.div`
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   padding: 12px;
 
@@ -13,6 +14,11 @@ const Bar = styled.div`
 
   .ant-select {
     min-width: 150px;
+  }
+
+  .ant-checkbox-wrapper {
+    align-items: center;
+    margin: 0 8px;
   }
 `
 

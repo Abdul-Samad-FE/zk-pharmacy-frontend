@@ -16,6 +16,8 @@ export const MOVEMENT_KINDS = {
 /** Tabs of the stock history, with the reasons in each. The server uses the same groups. */
 export const MOVEMENT_GROUPS = {
   added: { label: 'Added Stock', kinds: ['received', 'opening', 'returned'] },
+  counter: { label: 'Counter Stock', kinds: ['received'] },
+  credit: { label: 'Credit Stock', kinds: ['received'] },
   sold: { label: 'Sold Stock', kinds: ['sold', 'sale_return'] },
 }
 

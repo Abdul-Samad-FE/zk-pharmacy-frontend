@@ -13,6 +13,8 @@ const ACTIONS = {
   'sale.created': 'Completed a sale',
   'sale.returned': 'Took back sold items',
   'settings.updated': 'Changed settings',
+  'stock.payment_cancelled': 'Cancelled a credit stock payment',
+  'stock.payment_recorded': 'Paid for credit stock',
   'system.seed': 'Added default data',
   'user.created': 'Added a user',
   'user.password_reset': 'Reset a password',
@@ -21,9 +23,10 @@ const ACTIONS = {
 }
 
 export function actionText(action) {
+  if (ACTIONS[action]) return ACTIONS[action]
   const [area, kind] = action.split('.')
   if (area === 'stock') return `Stock: ${MOVEMENT_KINDS[kind] ?? kind}`
-  return ACTIONS[action] ?? action
+  return action
 }
 
 const fieldText = (name) => {

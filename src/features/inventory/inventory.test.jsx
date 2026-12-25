@@ -61,18 +61,25 @@ test('adds stock and refreshes the list', async () => {
   await userEvent.type(dialog.getByLabelText('Quantity'), '40')
   await userEvent.click(dialog.getByRole('button', { name: /Add stock/ }))
   expect(await dialog.findByText('Enter the expiry date')).toBeInTheDocument()
+  expect(dialog.getByText('Choose counter or credit stock')).toBeInTheDocument()
+  expect(dialog.getByText('Enter what one unit cost')).toBeInTheDocument()
   expect(api.requests('POST /inventory/stock-in')).toHaveLength(0)
+  await userEvent.click(dialog.getByLabelText(/^Counter/))
+  await userEvent.type(dialog.getByLabelText('Cost per unit'), '2.50')
+  expect(dialog.getByText(/Total stock cost/)).toHaveTextContent(/100\.00/)
   await userEvent.type(dialog.getByLabelText('Expiry date'), '24 Mar 2030{Enter}')
   await userEvent.click(dialog.getByRole('button', { name: /Add stock/ }))
   await waitFor(() => expect(api.requests('GET /inventory/stock')).toHaveLength(2))
   expect(api.requests('POST /inventory/stock-in')[0].body).toEqual({
     product_id: 1,
     kind: 'received',
+    purchase_type: 'counter',
+    initial_payment: null,
     quantity: 40,
     expiry_date: '2030-03-24',
     batch_number: null,
     manufacturing_date: null,
-    unit_cost: null,
+    unit_cost: '2.5',
     reference: null,
     note: null,
   })
@@ -185,4 +192,114 @@ test('history shows pharmacy time; an entry is cancelled once, with a reason', a
       note: 'Typed twice',
     }),
   )
+})
+
+test('credit stock takes a first payment, but not more than it cost', async () => {
+  const api = fakeApi({ 'POST /inventory/stock-in': [movement(1)] })
+  renderApp('/inventory/stock')
+  const dialog = await openDialog('Add')
+  const save = () => userEvent.click(dialog.getByRole('button', { name: /Add stock/ }))
+  await userEvent.type(dialog.getByLabelText('Quantity'), '3')
+  await userEvent.type(dialog.getByLabelText('Expiry date'), '24 Mar 2030{Enter}')
+  await userEvent.type(dialog.getByLabelText('Cost per unit'), '33.35')
+  await userEvent.click(dialog.getByLabelText(/^Credit/))
+  const paidNow = dialog.getByLabelText('Paid now (optional)')
+  await userEvent.type(paidNow, '100.06')
+  await save()
+  expect(await dialog.findByText('This is more than the total cost')).toBeInTheDocument()
+  await userEvent.clear(paidNow)
+  await userEvent.type(paidNow, '20.05')
+  expect(dialog.getByText(/Left to pay/)).toHaveTextContent(/80\.00/)
+  await save()
+  await waitFor(() =>
+    expect(api.requests('POST /inventory/stock-in')[0].body).toMatchObject({
+      purchase_type: 'credit',
+      unit_cost: '33.35',
+      initial_payment: '20.05',
+    }),
+  )
+})
+
+const purchase = { total_cost: '100.00', initial_payment: '20.00', paid: '20.00', balance: '80.00' }
+const creditEntry = movement(1, { purchase_type: 'credit', purchase })
+const payment = (id, extra) => ({
+  id,
+  occurred_at: '2026-12-24T20:30:00Z',
+  amount: '20.00',
+  is_initial: false,
+  note: null,
+  user_name: 'Test Admin',
+  cancelled_at: null,
+  cancelled_by: null,
+  cancel_reason: null,
+  ...extra,
+})
+const paymentDetails = {
+  ...purchase,
+  movement_id: 1,
+  purchase_type: 'credit',
+  is_cancelled: false,
+  payments: [payment(1, { is_initial: true })],
+}
+
+test('credit stock is filtered, paid and corrected from its stock movement', async () => {
+  const api = fakeApi({
+    'GET /inventory/movements': pageOf(creditEntry),
+    'GET /inventory/movements/1/payments': paymentDetails,
+    'POST /inventory/movements/1/payments': { ...paymentDetails, paid: '100.00', balance: '0.00' },
+    'POST /inventory/payments/1/cancel': paymentDetails,
+  })
+  renderApp('/inventory/movements')
+  await userEvent.click(await screen.findByRole('tab', { name: 'Credit Stock' }))
+  await userEvent.click(screen.getByLabelText('Only with a balance left'))
+  await waitFor(() =>
+    expect(api.requests('GET /inventory/movements').at(-1).params).toMatchObject({
+      group: 'credit',
+      unpaid: 'true',
+    }),
+  )
+  await userEvent.click(await screen.findByRole('button', { name: 'Payments' }))
+  expect((await screen.findByText('Initial Payment')).parentElement).toHaveTextContent(/20\.00/)
+  expect(screen.getByText('Paid when received')).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Record payment' }))
+  const amount = await screen.findByLabelText('Amount paid')
+  const save = () => userEvent.click(screen.getByRole('button', { name: /Save payment/ }))
+  await userEvent.type(amount, '80.01')
+  await save()
+  expect(await screen.findByText(/^Only .*80\.00 is left to pay$/)).toBeInTheDocument()
+  expect(api.requests('POST /inventory/movements/1/payments')).toHaveLength(0)
+  await userEvent.click(screen.getByRole('button', { name: 'Pay all of it' }))
+  await save()
+  expect(await screen.findByText(/now paid in full/)).toBeInTheDocument()
+  const sent = api.requests('POST /inventory/movements/1/payments')[0].body
+  expect(sent).toMatchObject({ amount: '80.00', note: null })
+  expect(sent.request_key).toMatch(/^[0-9a-f-]{36}$/)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel payment' }))
+  await userEvent.type(
+    await screen.findByLabelText('Why is this payment being cancelled?'),
+    'Typed twice',
+  )
+  await userEvent.click(screen.getAllByRole('button', { name: /Cancel payment/ }).at(-1))
+  await waitFor(() =>
+    expect(api.requests('POST /inventory/payments/1/cancel')[0].body).toEqual({
+      reason: 'Typed twice',
+    }),
+  )
+})
+
+test('someone who can only look sees payments without buttons to change them', async () => {
+  const viewer = { ...adminUser, permissions: ['inventory.view', 'reports.view'] }
+  fakeApi({
+    'POST /auth/refresh': session(viewer),
+    'GET /inventory/movements': pageOf(creditEntry),
+    'GET /inventory/movements/1/payments': paymentDetails,
+  })
+  renderApp('/inventory/movements?group=credit')
+  await userEvent.click(await screen.findByRole('button', { name: 'Payments' }))
+  expect(await screen.findByText('Payment history')).toBeInTheDocument()
+  for (const name of ['Record payment', 'Cancel payment', 'Cancel entry']) {
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  }
 })

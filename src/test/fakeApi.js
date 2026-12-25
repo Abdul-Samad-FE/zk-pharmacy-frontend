@@ -95,6 +95,8 @@ export const movement = (id, extra) => ({
   previous_quantity: 0,
   new_quantity: 40,
   unit_cost: '90.00',
+  purchase_type: null,
+  purchase: null,
   reference: null,
   note: null,
   user_name: 'Test Admin',
@@ -102,6 +104,15 @@ export const movement = (id, extra) => ({
   reversed_by_id: null,
   ...extra,
 })
+
+const credit = {
+  quantity: 60,
+  cost: '900.30',
+  paid: '300.10',
+  outstanding: '600.20',
+  paid_today: '100.05',
+  paid_this_month: '200.10',
+}
 
 export const kpis = {
   today: '2026-12-25',
@@ -113,6 +124,7 @@ export const kpis = {
     unusable: '37687.45',
     units_without_cost: 17,
   },
+  credit,
   sales: {
     sections: ['general', 'cesarean'],
     total_count: 1204,
@@ -133,6 +145,7 @@ export const stockSummary = {
   expiry_danger: 2,
   near_expiry: 4,
   expired: 1,
+  credit,
 }
 
 export const summary = {

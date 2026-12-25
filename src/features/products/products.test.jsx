@@ -109,6 +109,8 @@ test('stock is added to an existing product, from the list or from its form', as
   const add = within(await dialogTitled('Add stock: Surgical gloves'))
   await userEvent.type(add.getByLabelText('Quantity'), '30')
   await userEvent.type(add.getByLabelText('Expiry date'), '24 Mar 2030{Enter}')
+  await userEvent.type(add.getByLabelText('Cost per unit'), '5')
+  await userEvent.click(add.getByLabelText(/^Counter/))
   await userEvent.click(add.getByRole('button', { name: /Add stock/ }))
   expect(await screen.findByText('30 units added')).toBeInTheDocument()
   expect(api.requests('POST /inventory/stock-in')[0].body).toMatchObject({

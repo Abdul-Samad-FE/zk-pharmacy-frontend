@@ -66,7 +66,42 @@ const salesFigures = (sales, { date_from: from, date_to: to }, link) => [
   },
 ]
 
-/** Stock cost and sales. The API leaves out what the user may not see. */
+const creditFigures = (credit, link) => [
+  {
+    label: 'Total Credit Stock Cost',
+    value: formatAmount(credit.cost),
+    to: link && `${link}?group=credit`,
+    hint: 'All stock received on credit',
+  },
+  {
+    label: 'Total Credit Paid',
+    value: formatAmount(credit.paid),
+    hint: 'Including payments made on receiving',
+  },
+  {
+    label: 'Outstanding Credit Balance',
+    value: formatAmount(credit.outstanding),
+    to: link && `${link}?group=credit&unpaid=true`,
+    hint: 'Still to be paid',
+  },
+  {
+    label: "Today's Credit Payments",
+    value: formatAmount(credit.paid_today),
+    hint: 'Paid today',
+  },
+  {
+    label: 'Monthly Credit Payments',
+    value: formatAmount(credit.paid_this_month),
+    hint: 'Paid this month',
+  },
+]
+
+const Title = styled.h2`
+  margin: 0 0 8px;
+  font-size: 16px;
+`
+
+/** Stock cost, sales and credit stock. The API leaves out what the user may not see. */
 export function KpiStrip() {
   const { can } = useAuth()
   const { filters, setFilters } = useListFilters('date_from', 'date_to')
@@ -76,7 +111,7 @@ export function KpiStrip() {
   if (kpis.isPending) return <Skeleton active />
   if (kpis.isError) return <ErrorState error={kpis.error} onRetry={kpis.refetch} />
 
-  const { stock_cost: cost, sales, ...dates } = kpis.data
+  const { stock_cost: cost, credit, sales, ...dates } = kpis.data
   const figures = [
     ...(cost ? costFigures(cost, '/reports/stock-value') : []),
     ...(sales
@@ -100,6 +135,15 @@ export function KpiStrip() {
         </PeriodBar>
       )}
       <SummaryStrip figures={figures} columns={3} />
+      {credit && (
+        <section aria-labelledby="credit-title">
+          <Title id="credit-title">Credit &amp; Loan</Title>
+          <SummaryStrip
+            figures={creditFigures(credit, can('inventory.view') ? '/inventory/movements' : null)}
+            columns={5}
+          />
+        </section>
+      )}
     </>
   )
 }
