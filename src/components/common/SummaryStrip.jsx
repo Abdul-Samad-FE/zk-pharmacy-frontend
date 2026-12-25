@@ -58,17 +58,20 @@ const Grid = styled.dl`
     color: #b45309;
   }
 
-  dd.danger {
+  dd.danger,
+  &.loan dt,
+  &.loan dd:not(.hint) {
     color: ${({ theme }) => theme.color.danger};
   }
 `
 
 /**
  * Headline figures: numbers, or text for amounts. `tone` colours a number above zero.
+ * `loan` shows all of them in red, to set borrowed money apart.
  */
-export function SummaryStrip({ figures, columns = 4 }) {
+export function SummaryStrip({ figures, columns = 4, loan = false }) {
   return (
-    <Grid $columns={columns}>
+    <Grid $columns={columns} className={loan ? 'loan' : undefined}>
       {figures.map(({ label, value, tone, to, hint }) => {
         const text = typeof value === 'number' ? formatCount(value) : value
         return (

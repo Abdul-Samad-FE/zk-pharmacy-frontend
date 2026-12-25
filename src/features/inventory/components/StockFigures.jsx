@@ -83,7 +83,7 @@ export function StockFigures() {
   return (
     <>
       <SummaryStrip figures={figuresOf(summary.data)} />
-      {credit && <SummaryStrip figures={creditFigures(credit)} columns={3} />}
+      {credit && <SummaryStrip figures={creditFigures(credit)} columns={3} loan />}
     </>
   )
 }

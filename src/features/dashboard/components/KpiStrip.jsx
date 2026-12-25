@@ -97,6 +97,7 @@ const creditFigures = (credit, link) => [
 ]
 
 const Title = styled.h2`
+  color: ${({ theme }) => theme.color.danger};
   margin: 0 0 8px;
   font-size: 16px;
 `
@@ -141,6 +142,7 @@ export function KpiStrip() {
           <SummaryStrip
             figures={creditFigures(credit, can('inventory.view') ? '/inventory/movements' : null)}
             columns={5}
+            loan
           />
         </section>
       )}
