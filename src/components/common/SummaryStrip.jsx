@@ -41,11 +41,6 @@ const Grid = styled.dl`
     }
   }
 
-  dd.unavailable {
-    color: ${({ theme }) => theme.color.textSecondary};
-    font-weight: 400;
-  }
-
   dd.hint {
     color: ${({ theme }) => theme.color.textSecondary};
     font-size: 12px;
@@ -69,24 +64,19 @@ const Grid = styled.dl`
 `
 
 /**
- * Headline figures: numbers, or text for amounts. `tone` colours a number above zero. A null
- * value is not known, and `unavailable` says why.
+ * Headline figures: numbers, or text for amounts. `tone` colours a number above zero.
  */
 export function SummaryStrip({ figures, columns = 4 }) {
   return (
     <Grid $columns={columns}>
-      {figures.map(({ label, value, unavailable = 'Not available yet', tone, to, hint }) => {
+      {figures.map(({ label, value, tone, to, hint }) => {
         const text = typeof value === 'number' ? formatCount(value) : value
         return (
           <div key={label}>
             <dt>{label}</dt>
-            {value === null ? (
-              <dd className="unavailable">{unavailable}</dd>
-            ) : (
-              <dd className={value > 0 ? tone : undefined}>
-                {to ? <Link to={to}>{text}</Link> : text}
-              </dd>
-            )}
+            <dd className={value > 0 ? tone : undefined}>
+              {to ? <Link to={to}>{text}</Link> : text}
+            </dd>
             {hint && <dd className="hint">{hint}</dd>}
           </div>
         )

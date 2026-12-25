@@ -18,13 +18,11 @@ const figuresOf = (summary) => [
     hint: 'Units of type Other',
   },
   {
-    label: 'Surgical Stock',
+    label: 'Surgical (OT) Stock',
     value: summary.surgical_stock,
     to: list('?product_type=surgical'),
     hint: 'Units of type Surgical',
   },
-  // Products are only Surgical or Other, so there is nothing to count here.
-  { label: 'OT Stock', value: null, unavailable: 'Not set up', hint: 'There is no OT product type' },
   {
     label: 'Low Stock Items',
     value: summary.low_stock,
