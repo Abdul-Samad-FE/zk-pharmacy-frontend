@@ -13,10 +13,11 @@ import { toOptions } from '../../products/productOptions'
 import { SaleModal } from '../components/SaleModal'
 import { useSale, useSales } from '../hooks/useSales'
 import { PAYMENT_METHODS } from '../paymentMethods'
+import { SECTIONS } from '../sections'
 
-function OpenSale({ id, onClose }) {
+function OpenSale({ section, id, onClose }) {
   const { message } = App.useApp()
-  const { data, error } = useSale(id)
+  const { data, error } = useSale(section, id)
 
   useEffect(() => {
     if (error) {
@@ -28,20 +29,21 @@ function OpenSale({ id, onClose }) {
   return data ? <SaleModal sale={data} onClose={onClose} /> : null
 }
 
-export function SalesHistoryPage() {
+export function SalesHistoryPage({ section }) {
+  const texts = SECTIONS[section]
   const { filters, page, isFiltered, setFilter, setFilters, setPage } = useListFilters(
     'search',
     'payment_method',
     'date_from',
     'date_to',
   )
-  const sales = useSales({ ...filters, page, page_size: 20 })
+  const sales = useSales(section, { ...filters, page, page_size: 20 })
   const [openId, setOpenId] = useState(null)
 
   const columns = [
     { title: 'Date', dataIndex: 'occurred_at', render: formatDateTime },
     { title: 'Invoice #', dataIndex: 'number' },
-    { title: 'Customer', dataIndex: 'customer_name', render: (name) => name ?? '–' },
+    { title: texts.customer, dataIndex: 'customer_name', render: (name) => name ?? '–' },
     {
       title: 'Payment',
       dataIndex: 'payment_method',
@@ -69,13 +71,13 @@ export function SalesHistoryPage() {
   return (
     <>
       <PageHeader
-        title="Sales History"
-        description="Completed sales, newest first. Open one to print it again or return items."
+        title={texts.historyTitle}
+        description={texts.historyDescription}
       />
       <Panel flush>
         <FilterBar
-          label="Search sales"
-          placeholder="Invoice number, customer or product"
+          label={`Search ${texts.historyTitle.toLowerCase()}`}
+          placeholder={`Invoice number, ${texts.customer.toLowerCase()} or product`}
           search={filters.search}
           onSearch={(value) => setFilter('search', value)}
         >
@@ -90,11 +92,11 @@ export function SalesHistoryPage() {
         <DataTable
           query={sales}
           columns={columns}
-          emptyText={isFiltered ? 'No sales match these filters' : 'No sales yet'}
+          emptyText={isFiltered ? 'Nothing matches these filters' : texts.emptyText}
           onPageChange={setPage}
         />
       </Panel>
-      {openId && <OpenSale id={openId} onClose={() => setOpenId(null)} />}
+      {openId && <OpenSale section={section} id={openId} onClose={() => setOpenId(null)} />}
     </>
   )
 }

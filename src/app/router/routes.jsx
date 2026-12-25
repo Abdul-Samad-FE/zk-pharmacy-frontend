@@ -13,6 +13,7 @@ import { ReportsPage } from '../../features/reports/pages/ReportsPage'
 import { RolesPage } from '../../features/roles/pages/RolesPage'
 import { NewSalePage } from '../../features/sales/pages/NewSalePage'
 import { SalesHistoryPage } from '../../features/sales/pages/SalesHistoryPage'
+import { SECTIONS } from '../../features/sales/sections'
 import { SettingsPage } from '../../features/settings/pages/SettingsPage'
 import { UsersPage } from '../../features/users/pages/UsersPage'
 
@@ -21,6 +22,27 @@ const page = (path, title, permission, element, group) => ({
   element,
   handle: { title, permission, group },
 })
+
+// The keys keep a cart from moving to the other section.
+const sectionPages = (section, group) => {
+  const { path, permission, newTitle, historyTitle } = SECTIONS[section]
+  return [
+    page(
+      path.slice(1),
+      newTitle,
+      `${permission}.create`,
+      <NewSalePage key={section} section={section} />,
+      group,
+    ),
+    page(
+      `${path.slice(1)}/history`,
+      historyTitle,
+      `${permission}.view`,
+      <SalesHistoryPage key={section} section={section} />,
+      group,
+    ),
+  ]
+}
 
 /**
  * `handle.group` and `handle.title` build the breadcrumbs. AppShell shows a page only to
@@ -52,8 +74,8 @@ export const routes = [
             'Inventory',
           ),
           page('reports/:report?', 'Reports', 'reports.view', <ReportsPage />, 'Inventory'),
-          page('sales', 'New Sale', 'sales.create', <NewSalePage />, 'Sales'),
-          page('sales/history', 'Sales History', 'sales.view', <SalesHistoryPage />, 'Sales'),
+          ...sectionPages('general', 'Sales'),
+          ...sectionPages('cesarean', 'Cesarean Section'),
           page('admin/users', 'Users', 'users.view', <UsersPage />, 'Administration'),
           page('admin/roles', 'Roles & Permissions', 'roles.view', <RolesPage />, 'Administration'),
           page(

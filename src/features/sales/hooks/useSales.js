@@ -3,29 +3,29 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import * as salesApi from '../api/salesApi'
 
 /** Always fresh, because stock and prices change on other computers. */
-export const sellableQuery = (search) => ({
-  queryKey: ['sales', 'products', search],
-  queryFn: ({ signal }) => salesApi.fetchSellable(search, signal),
+export const sellableQuery = (section, search) => ({
+  queryKey: ['sales', section, 'products', search],
+  queryFn: ({ signal }) => salesApi.fetchSellable(section, search, signal),
   staleTime: 0,
 })
 
-export function useSellable(search) {
-  return useQuery({ ...sellableQuery(search), placeholderData: keepPreviousData })
+export function useSellable(section, search) {
+  return useQuery({ ...sellableQuery(section, search), placeholderData: keepPreviousData })
 }
 
-export function useSales(params) {
+export function useSales(section, params) {
   return useQuery({
-    queryKey: ['sales', 'list', params],
-    queryFn: ({ signal }) => salesApi.fetchSales(params, signal),
+    queryKey: ['sales', section, 'list', params],
+    queryFn: ({ signal }) => salesApi.fetchSales(section, params, signal),
     placeholderData: keepPreviousData,
     staleTime: 0,
   })
 }
 
-export function useSale(id) {
+export function useSale(section, id) {
   return useQuery({
-    queryKey: ['sales', 'detail', id],
-    queryFn: ({ signal }) => salesApi.fetchSale(id, signal),
+    queryKey: ['sales', section, 'detail', id],
+    queryFn: ({ signal }) => salesApi.fetchSale(section, id, signal),
     staleTime: 0,
   })
 }

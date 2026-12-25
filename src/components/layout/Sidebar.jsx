@@ -4,6 +4,8 @@ import {
   Boxes,
   ChartNoAxesColumn,
   ClipboardList,
+  FilePlus,
+  Files,
   History,
   LayoutDashboard,
   Package,
@@ -63,6 +65,10 @@ export function Sidebar({ onNavigate }) {
     group('Sales', [
       ...allowed('sales.create', item('/sales', 'New Sale', ShoppingCart)),
       ...allowed('sales.view', item('/sales/history', 'Sales History', History)),
+    ]),
+    group('Cesarean Section', [
+      ...allowed('cesarean.create', item('/cesarean', 'New Bill', FilePlus)),
+      ...allowed('cesarean.view', item('/cesarean/history', 'Bill History', Files)),
     ]),
     group('Administration', [
       ...allowed('users.view', item('/admin/users', 'Users', Users)),

@@ -32,6 +32,7 @@ const item = (id, extra) => ({
 const sale = (extra) => ({
   id: 7,
   number: '000007',
+  section: 'general',
   occurred_at: '2026-12-24T20:30:00Z',
   customer_name: 'Samad',
   payment_method: 'cash',
@@ -103,7 +104,7 @@ test('sells a scanned product and one from the list, then shows the receipt', as
   const print = vi.spyOn(window, 'print').mockImplementation(() => {})
   await userEvent.click(screen.getByRole('button', { name: /Print receipt/ }))
   expect(print).toHaveBeenCalledOnce()
-  await userEvent.click(screen.getByRole('button', { name: 'New sale' }))
+  await userEvent.click(screen.getByRole('button', { name: 'New Sale' }))
   expect(await screen.findByText('Nothing added yet.')).toBeInTheDocument()
 })
 
@@ -191,6 +192,42 @@ test('returns items from the history and says what to give back', async () => {
     refund_method: 'cash',
     reason: 'Wrong size',
   })
+})
+
+test('a cesarean section bill has its own products, history and receipt', async () => {
+  const bill = sale({ section: 'cesarean' })
+  const api = fakeApi({
+    'GET /cesarean/products': [gloves],
+    'POST /cesarean': bill,
+    'GET /sales/products': [drops],
+  })
+  renderApp('/sales')
+  await add('Eye drops')
+  await userEvent.click(await screen.findByRole('link', { name: 'New Bill' }))
+  await add('Gloves')
+  // The cart of the other section stays behind.
+  expect(screen.queryByLabelText('Quantity of Eye drops')).not.toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText('Patient (optional)'), 'Samad')
+  await userEvent.click(screen.getByRole('button', { name: /Complete bill/ }))
+  const receipt = within(await screen.findByRole('article', { name: 'Receipt for invoice 000007' }))
+  expect(receipt.getByRole('heading', { name: 'Cesarean Section' })).toBeInTheDocument()
+  expect(receipt.getByText('Patient: Samad')).toBeInTheDocument()
+  expect(api.requests('POST /sales')).toHaveLength(0)
+  const { body } = api.requests('POST /cesarean')[0]
+  expect(body).toMatchObject({ items: [{ product_id: 1, quantity: 1 }], customer_name: 'Samad' })
+  expect(body).not.toHaveProperty('section')
+})
+
+test('cesarean section returns need their own permission', async () => {
+  const bill = sale({ section: 'cesarean' })
+  const handlers = { 'GET /cesarean': pageOf(bill), 'GET /cesarean/7': bill }
+  const permissions = ['cesarean.view', 'sales.return']
+  const user = { ...adminUser, permissions }
+  fakeApi({ ...handlers, 'POST /auth/refresh': session(user) })
+  renderApp('/cesarean/history')
+  await userEvent.click(await screen.findByRole('button', { name: 'Open invoice 000007' }))
+  await screen.findByRole('article')
+  expect(screen.queryByRole('button', { name: 'Return items' })).not.toBeInTheDocument()
 })
 
 test('amounts stay exact', () => {

@@ -34,11 +34,26 @@ test('administrator navigation, with no department, supplier or purchase entries
     'Reports',
     'New Sale',
     'Sales History',
+    'New Bill',
+    'Bill History',
     'Users',
     'Roles & Permissions',
     'Activity History',
     'Settings',
   ])
+})
+
+test('a Shop Assistant sells and sees no buttons that change anything else', async () => {
+  const permissions = ['products.view', 'inventory.view', 'sales.view', 'sales.create']
+  fakeApi({ 'POST /auth/refresh': session({ ...adminUser, role: 'Shop Assistant', permissions }) })
+  renderApp('/inventory/products')
+  expect(await screen.findByText('Surgical gloves')).toBeInTheDocument()
+  for (const name of [/New product/, /Add stock/, /Edit/, /Deactivate/]) {
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  }
+  const labels = await navigationLabels()
+  expect(labels).toContain('New Sale')
+  expect(labels).not.toContain('New Bill')
 })
 
 test('navigation leaves out what the role cannot open', async () => {

@@ -10,6 +10,7 @@ import { Checkout } from '../components/Checkout'
 import { ProductPicker } from '../components/ProductPicker'
 import { SaleModal } from '../components/SaleModal'
 import { sellableQuery } from '../hooks/useSales'
+import { SECTIONS } from '../sections'
 
 const Columns = styled.div`
   display: grid;
@@ -21,7 +22,8 @@ const Columns = styled.div`
   }
 `
 
-export function NewSalePage() {
+export function NewSalePage({ section }) {
+  const texts = SECTIONS[section]
   const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [lines, setLines] = useState([])
@@ -52,7 +54,7 @@ export function NewSalePage() {
   const refresh = async () => {
     const found = await Promise.all(
       lines.map(({ product }) =>
-        queryClient.fetchQuery(sellableQuery(product.product_code)).catch(() => []),
+        queryClient.fetchQuery(sellableQuery(section, product.product_code)).catch(() => []),
       ),
     )
     const latest = new Map(found.flat().map((product) => [product.id, product]))
@@ -63,10 +65,10 @@ export function NewSalePage() {
 
   return (
     <>
-      <PageHeader title="New Sale" description="Stock that expires first is sold first." />
+      <PageHeader title={texts.newTitle} description={texts.newDescription} />
       <Columns>
-        <ProductPicker onAdd={add} />
-        <Panel title="This sale">
+        <ProductPicker section={section} onAdd={add} />
+        <Panel title={texts.cartTitle}>
           <CartLines
             lines={lines}
             onChange={change}
@@ -75,6 +77,7 @@ export function NewSalePage() {
             }
           />
           <Checkout
+            section={section}
             lines={lines}
             onRefused={refresh}
             onSold={(recorded) => {
@@ -87,8 +90,8 @@ export function NewSalePage() {
       {sale && (
         <SaleModal
           sale={sale}
-          title="Sale completed"
-          closeText="New sale"
+          title={texts.completedTitle}
+          closeText={texts.newTitle}
           onClose={() => setSale(null)}
         />
       )}

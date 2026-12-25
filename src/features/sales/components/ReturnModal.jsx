@@ -75,7 +75,12 @@ export function ReturnModal({ sale, onClose, onReturned }) {
       })),
       ...values,
     }
-    return returnItems.mutateAsync({ id: sale.id, request_key: requestKeys.keyFor(body), ...body })
+    return returnItems.mutateAsync({
+      section: sale.section,
+      id: sale.id,
+      request_key: requestKeys.keyFor(body),
+      ...body,
+    })
   }
 
   return (

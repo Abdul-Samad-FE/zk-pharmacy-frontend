@@ -7,6 +7,7 @@ import { formatDateTime } from '../../../utils/dateTime'
 import { formatAmount } from '../../../utils/money'
 import { useAuth } from '../../auth/AuthContext'
 import { PAYMENT_METHODS } from '../paymentMethods'
+import { SECTIONS } from '../sections'
 import { Receipt } from './Receipt'
 import { ReturnModal } from './ReturnModal'
 
@@ -29,7 +30,7 @@ export function SaleModal({ sale, title = 'Receipt', closeText = 'Close', onClos
   const { can } = useAuth()
   const [returning, setReturning] = useState(false)
   const canReturn =
-    can('sales.return') && sale.items.some((item) => item.returned_quantity < item.quantity)
+    can(`${SECTIONS[sale.section].permission}.return`) && sale.items.some((item) => item.returned_quantity < item.quantity)
 
   if (returning) {
     return <ReturnModal sale={sale} onClose={() => setReturning(false)} onReturned={onClose} />

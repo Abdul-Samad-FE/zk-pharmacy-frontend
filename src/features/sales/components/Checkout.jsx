@@ -16,6 +16,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { useCreateSale } from '../hooks/useSales'
 import { paymentOptions } from '../paymentMethods'
 import { subtotalOf } from '../saleMath'
+import { SECTIONS } from '../sections'
 
 const Sums = styled.dl`
   display: grid;
@@ -69,8 +70,9 @@ const schemaFor = (subtotal) =>
     })
 
 /** Payment for the cart. `onRefused` runs when prices or stock are not as shown. */
-export function Checkout({ lines, onSold, onRefused }) {
+export function Checkout({ section, lines, onSold, onRefused }) {
   const { can } = useAuth()
+  const { permission, customer, completeText } = SECTIONS[section]
   const createSale = useCreateSale()
   const subtotal = subtotalOf(lines)
   const form = useForm({ resolver: zodResolver(schemaFor(subtotal)), defaultValues: EMPTY })
@@ -95,7 +97,11 @@ export function Checkout({ lines, onSold, onRefused }) {
     let sale
     const saved = await run(async () => {
       try {
-        sale = await createSale.mutateAsync({ ...body, request_key: requestKeys.keyFor(body) })
+        sale = await createSale.mutateAsync({
+          section,
+          ...body,
+          request_key: requestKeys.keyFor(body),
+        })
       } catch (error) {
         if (error.status === 409) onRefused()
         throw error
@@ -119,12 +125,12 @@ export function Checkout({ lines, onSold, onRefused }) {
             {(field) => <AmountInput {...field} onKeyDown={keepEnterInField} />}
           </FormField>
         )}
-        {can('sales.discount') && (
+        {can(`${permission}.discount`) && (
           <FormField control={form.control} name="discount" label="Discount (optional)">
             {(field) => <AmountInput {...field} onKeyDown={keepEnterInField} />}
           </FormField>
         )}
-        <FormField control={form.control} name="customer_name" label="Customer (optional)">
+        <FormField control={form.control} name="customer_name" label={`${customer} (optional)`}>
           {(field) => <Input {...field} onKeyDown={keepEnterInField} />}
         </FormField>
       </FormColumns>
@@ -152,7 +158,7 @@ export function Checkout({ lines, onSold, onRefused }) {
         disabled={!ready}
         loading={form.formState.isSubmitting}
       >
-        Complete sale
+        {completeText}
       </Button>
     </Form>
   )

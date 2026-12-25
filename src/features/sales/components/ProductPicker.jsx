@@ -9,6 +9,7 @@ import { ErrorState } from '../../../components/feedback/ErrorState'
 import { formatAmount } from '../../../utils/money'
 import { formatCount } from '../../../utils/numbers'
 import { sellableQuery, useSellable } from '../hooks/useSales'
+import { SECTIONS } from '../sections'
 
 const Search = styled.div`
   padding: 12px;
@@ -28,17 +29,17 @@ const isExact = (product, text) =>
   product.barcode === text || product.product_code.toLowerCase() === text.toLowerCase()
 
 /** Finds products to sell. A scanned barcode or a full product code adds the product at once. */
-export function ProductPicker({ onAdd }) {
+export function ProductPicker({ section, onAdd }) {
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
-  const products = useSellable(search)
+  const products = useSellable(section, search)
 
   const handleSearch = async (value) => {
     const wanted = value.trim()
     if (wanted) {
       // If this fails, the table below shows the reason.
-      const [first] = await queryClient.fetchQuery(sellableQuery(wanted)).catch(() => [])
+      const [first] = await queryClient.fetchQuery(sellableQuery(section, wanted)).catch(() => [])
       if (first && isExact(first, wanted)) {
         onAdd(first)
         // Unless the next code is already being typed.
@@ -82,7 +83,7 @@ export function ProductPicker({ onAdd }) {
   ]
 
   return (
-    <Panel title="Products" flush>
+    <Panel title={SECTIONS[section].productsTitle} flush>
       <Search>
         <Input.Search
           autoFocus

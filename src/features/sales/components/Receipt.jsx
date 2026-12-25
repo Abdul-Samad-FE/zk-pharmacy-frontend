@@ -4,6 +4,7 @@ import { formatDateTime } from '../../../utils/dateTime'
 import { formatAmount, formatPlainAmount, fromPaisa, toPaisa } from '../../../utils/money'
 import { PAYMENT_METHODS } from '../paymentMethods'
 import { receiptLines } from '../saleMath'
+import { SECTIONS } from '../sections'
 
 // As wide as an 80 mm roll on screen. The sizes depend on the width of the paper, so the
 // same receipt also fits a 58 mm roll.
@@ -31,6 +32,11 @@ const Paper = styled.article`
   h2 {
     margin: 0;
     font-size: 17px;
+  }
+
+  h3 {
+    margin: 2px 0 0;
+    font-size: 1.1em;
   }
 
   p {
@@ -117,6 +123,7 @@ const Paper = styled.article`
 
 /** Printed as it is shown. The class name is used by the print rules in GlobalStyle. */
 export function Receipt({ sale }) {
+  const { customer, receiptTitle } = SECTIONS[sale.section]
   const rows = [
     ...(toPaisa(sale.discount) > 0n
       ? [
@@ -139,10 +146,15 @@ export function Receipt({ sale }) {
         <header>
           <h2>{sale.business_name}</h2>
           {sale.business_phone && <p>Phone: {sale.business_phone}</p>}
+          {receiptTitle && <h3>{receiptTitle}</h3>}
           <div>
             <p>Invoice #: {sale.number}</p>
             <p>Date: {formatDateTime(sale.occurred_at)}</p>
-            {sale.customer_name && <p>Customer: {sale.customer_name}</p>}
+            {sale.customer_name && (
+              <p>
+                {customer}: {sale.customer_name}
+              </p>
+            )}
             <p>User: {sale.user_name}</p>
           </div>
         </header>
