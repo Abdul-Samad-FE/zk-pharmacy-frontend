@@ -75,6 +75,7 @@ test('adds stock and refreshes the list', async () => {
     kind: 'received',
     purchase_type: 'counter',
     initial_payment: null,
+    payment_received_by: null,
     quantity: 40,
     expiry_date: '2030-03-24',
     batch_number: null,
@@ -211,11 +212,15 @@ test('credit stock takes a first payment, but not more than it cost', async () =
   await userEvent.type(paidNow, '20.05')
   expect(dialog.getByText(/Left to pay/)).toHaveTextContent(/80\.00/)
   await save()
+  expect(await dialog.findByText('Enter who received the money')).toBeInTheDocument()
+  await userEvent.type(dialog.getByLabelText('Received by'), 'Bilal')
+  await save()
   await waitFor(() =>
     expect(api.requests('POST /inventory/stock-in')[0].body).toMatchObject({
       purchase_type: 'credit',
       unit_cost: '33.35',
       initial_payment: '20.05',
+      payment_received_by: 'Bilal',
     }),
   )
 })
@@ -227,27 +232,24 @@ const payment = (id, extra) => ({
   occurred_at: '2026-12-24T20:30:00Z',
   amount: '20.00',
   is_initial: false,
+  received_by: 'Bilal',
   note: null,
   user_name: 'Test Admin',
   cancelled_at: null,
   cancelled_by: null,
   cancel_reason: null,
+  movement_id: 1,
+  product: { id: 1, name: 'Surgical gloves', product_code: 'CODE-1' },
+  batch_number: 'LOT-1',
+  reference: null,
+  counts: true,
   ...extra,
 })
-const paymentDetails = {
-  ...purchase,
-  movement_id: 1,
-  purchase_type: 'credit',
-  is_cancelled: false,
-  payments: [payment(1, { is_initial: true })],
-}
 
-test('credit stock is filtered, paid and corrected from its stock movement', async () => {
+test('the payment button opens the form, which needs an amount and a receiver', async () => {
   const api = fakeApi({
     'GET /inventory/movements': pageOf(creditEntry),
-    'GET /inventory/movements/1/payments': paymentDetails,
-    'POST /inventory/movements/1/payments': { ...paymentDetails, paid: '100.00', balance: '0.00' },
-    'POST /inventory/payments/1/cancel': paymentDetails,
+    'POST /inventory/movements/1/payments': { ...purchase, paid: '100.00', balance: '0.00' },
   })
   renderApp('/inventory/movements')
   await userEvent.click(await screen.findByRole('tab', { name: 'Credit Stock' }))
@@ -258,23 +260,60 @@ test('credit stock is filtered, paid and corrected from its stock movement', asy
       unpaid: 'true',
     }),
   )
-  await userEvent.click(await screen.findByRole('button', { name: 'Payments' }))
-  expect((await screen.findByText('Initial Payment')).parentElement).toHaveTextContent(/20\.00/)
-  expect(screen.getByText('Paid when received')).toBeInTheDocument()
-
-  await userEvent.click(screen.getByRole('button', { name: 'Record payment' }))
-  const amount = await screen.findByLabelText('Amount paid')
-  const save = () => userEvent.click(screen.getByRole('button', { name: /Save payment/ }))
-  await userEvent.type(amount, '80.01')
+  await userEvent.click(await screen.findByRole('button', { name: 'Payment' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByText('Outstanding Balance').parentElement).toHaveTextContent(/80\.00/)
+  const save = () => userEvent.click(dialog.getByRole('button', { name: /Save payment/ }))
+  await userEvent.type(dialog.getByLabelText('Amount paid'), '80.01')
   await save()
-  expect(await screen.findByText(/^Only .*80\.00 is left to pay$/)).toBeInTheDocument()
+  expect(await dialog.findByText(/^Only .*80\.00 is left to pay$/)).toBeInTheDocument()
+  expect(dialog.getByText('Enter who received the money')).toBeInTheDocument()
   expect(api.requests('POST /inventory/movements/1/payments')).toHaveLength(0)
-  await userEvent.click(screen.getByRole('button', { name: 'Pay all of it' }))
+  await userEvent.click(dialog.getByRole('button', { name: 'Pay all of it' }))
+  await userEvent.type(dialog.getByLabelText('Received by'), 'Bilal')
   await save()
   expect(await screen.findByText(/now paid in full/)).toBeInTheDocument()
   const sent = api.requests('POST /inventory/movements/1/payments')[0].body
-  expect(sent).toMatchObject({ amount: '80.00', note: null })
+  expect(sent).toMatchObject({ amount: '80.00', received_by: 'Bilal', note: null })
   expect(sent.request_key).toMatch(/^[0-9a-f-]{36}$/)
+})
+
+test('payment records have their own tab with filters, export and cancelling', async () => {
+  const api = fakeApi({
+    'GET /inventory/movements': pageOf(creditEntry),
+    'GET /inventory/credit-payments': pageOf(
+      payment(2),
+      payment(1, { received_by: null, is_initial: true, counts: false }),
+    ),
+    'GET /inventory/credit-payments/export': failure(422, 'validation_error', 'Too many rows.'),
+    'POST /inventory/payments/2/cancel': purchase,
+  })
+  renderApp('/inventory/movements?group=credit&unpaid=true')
+  await userEvent.click(await screen.findByRole('button', { name: 'Payment' }))
+  await userEvent.click(await screen.findByRole('link', { name: 'Payment records' }))
+  expect(await screen.findByText('Bilal')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Credit Payments' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  expect(screen.getByText('Not recorded')).toBeInTheDocument()
+  expect(screen.getByText('Stock entry cancelled')).toBeInTheDocument()
+  expect(api.requests('GET /inventory/credit-payments')[0].params).toEqual({
+    movement_id: '1',
+    page: 1,
+    page_size: 20,
+  })
+  await userEvent.click(screen.getByRole('button', { name: /Export/ }))
+  expect(await screen.findByText('Too many rows.')).toBeInTheDocument()
+  expect(api.requests('GET /inventory/credit-payments/export')[0].params).toEqual({
+    movement_id: '1',
+  })
+  await userEvent.click(screen.getByRole('button', { name: /Show all/ }))
+  await waitFor(() =>
+    expect(api.requests('GET /inventory/credit-payments').at(-1).params).not.toHaveProperty(
+      'movement_id',
+    ),
+  )
 
   await userEvent.click(screen.getByRole('button', { name: 'Cancel payment' }))
   await userEvent.type(
@@ -283,7 +322,7 @@ test('credit stock is filtered, paid and corrected from its stock movement', asy
   )
   await userEvent.click(screen.getAllByRole('button', { name: /Cancel payment/ }).at(-1))
   await waitFor(() =>
-    expect(api.requests('POST /inventory/payments/1/cancel')[0].body).toEqual({
+    expect(api.requests('POST /inventory/payments/2/cancel')[0].body).toEqual({
       reason: 'Typed twice',
     }),
   )
@@ -294,12 +333,21 @@ test('someone who can only look sees payments without buttons to change them', a
   fakeApi({
     'POST /auth/refresh': session(viewer),
     'GET /inventory/movements': pageOf(creditEntry),
-    'GET /inventory/movements/1/payments': paymentDetails,
+    'GET /inventory/credit-payments': pageOf(payment(1)),
   })
   renderApp('/inventory/movements?group=credit')
-  await userEvent.click(await screen.findByRole('button', { name: 'Payments' }))
-  expect(await screen.findByText('Payment history')).toBeInTheDocument()
-  for (const name of ['Record payment', 'Cancel payment', 'Cancel entry']) {
-    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
-  }
+  await userEvent.click(await screen.findByRole('button', { name: 'Payment' }))
+  expect(await screen.findByText('Outstanding Balance')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Amount paid')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: 'Payment records' }))
+  expect(await screen.findByText('Bilal')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Cancel payment' })).not.toBeInTheDocument()
+})
+
+test('the payments tab is hidden from someone who may not see amounts', async () => {
+  const viewer = { ...adminUser, permissions: ['inventory.view'] }
+  fakeApi({ 'POST /auth/refresh': session(viewer) })
+  renderApp('/inventory/movements')
+  expect(await screen.findByRole('tab', { name: 'Credit Stock' })).toBeInTheDocument()
+  expect(screen.queryByRole('tab', { name: 'Credit Payments' })).not.toBeInTheDocument()
 })

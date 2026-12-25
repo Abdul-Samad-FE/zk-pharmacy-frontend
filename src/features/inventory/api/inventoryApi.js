@@ -19,8 +19,8 @@ export const recordCount = (values) => post('/inventory/counts', values)
 export const reverseMovement = ({ id, ...values }) =>
   post(`/inventory/movements/${id}/reverse`, values)
 
-export const fetchPayments = (movementId, signal) =>
-  get(`/inventory/movements/${movementId}/payments`, undefined, signal)
+export const fetchCreditPayments = (params, signal) =>
+  get('/inventory/credit-payments', params, signal)
 
 export const recordPayment = ({ movementId, ...values }) =>
   post(`/inventory/movements/${movementId}/payments`, values)

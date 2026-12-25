@@ -11,7 +11,8 @@ import { formatDateTime } from '../../../utils/dateTime'
 import { formatAmount } from '../../../utils/money'
 import { formatChange } from '../../../utils/numbers'
 import { useAuth } from '../../auth/AuthContext'
-import { PaymentsDrawer } from '../components/PaymentsDrawer'
+import { CreditPayments } from '../components/CreditPayments'
+import { PaymentModal } from '../components/PaymentModal'
 import { PurchaseTag } from '../components/PurchaseTag'
 import { ReverseModal } from '../components/ReverseModal'
 import { useMovements } from '../hooks/useInventory'
@@ -24,6 +25,7 @@ const NOT_REVERSIBLE = ['reversal', 'sold', 'sale_return']
 const TABS = [
   { key: 'all', label: 'All' },
   ...Object.entries(MOVEMENT_GROUPS).map(([key, { label }]) => ({ key, label })),
+  { key: 'payments', label: 'Credit Payments' },
 ]
 
 const amountColumn = (title, field) => ({
@@ -55,14 +57,14 @@ function Payment({ movement, short, onOpen }) {
       {!short && isOwed && `${formatAmount(purchase.balance)} left`}
       {purchase && (
         <Button size="small" onClick={() => onOpen(movement)}>
-          Payments
+          Payment
         </Button>
       )}
     </Space>
   )
 }
 
-export function MovementsPage() {
+function Movements() {
   const { can } = useAuth()
   const { filters, page, setFilter, setFilters, setPage } = useListFilters(
     'group',
@@ -123,16 +125,6 @@ export function MovementsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Stock Movements"
-        description="Every stock change, newest first. A wrong entry can be cancelled, but not edited or deleted."
-      />
-      <Tabs
-        activeKey={group || 'all'}
-        items={TABS}
-        // The reasons differ between tabs. The search and the dates stay.
-        onChange={(key) => setFilters({ group: key === 'all' ? '' : key, kind: '', unpaid: '' })}
-      />
       <Panel flush>
         <FilterBar
           label="Search movements"
@@ -165,8 +157,31 @@ export function MovementsPage() {
           onPageChange={setPage}
         />
       </Panel>
-      {showing && <PaymentsDrawer movement={showing} onClose={() => setShowing(null)} />}
+      {showing && <PaymentModal movement={showing} onClose={() => setShowing(null)} />}
       {reversing && <ReverseModal movement={reversing} onClose={() => setReversing(null)} />}
+    </>
+  )
+}
+
+export function MovementsPage() {
+  const { can } = useAuth()
+  const { filters, setFilters } = useListFilters('group', 'search', 'date_from', 'date_to')
+  const { group } = filters
+  const mayViewPayments = can('reports.view') || can('inventory.manage')
+
+  return (
+    <>
+      <PageHeader
+        title="Stock Movements"
+        description="Every stock change, newest first. A wrong entry can be cancelled, but not edited or deleted."
+      />
+      <Tabs
+        activeKey={group || 'all'}
+        items={TABS.filter(({ key }) => key !== 'payments' || mayViewPayments)}
+        // The other filters differ between tabs. The search and the dates stay.
+        onChange={(key) => setFilters({ group: key === 'all' ? '' : key })}
+      />
+      {group === 'payments' ? <CreditPayments /> : <Movements />}
     </>
   )
 }

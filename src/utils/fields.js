@@ -22,6 +22,8 @@ export const requiredDate = z.string('Enter the expiry date').min(1, 'Enter the 
 
 export const optionalText = (max) => z.string().trim().max(max, `Use at most ${max} characters`)
 
+export const personName = optionalText(100).min(1, 'Enter who received the money')
+
 /** The API expects null, not empty text, for a value that was left out. */
 export const emptyToNull = (values) =>
   Object.fromEntries(

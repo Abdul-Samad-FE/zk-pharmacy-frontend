@@ -32,10 +32,11 @@ export function useMovements(params) {
   })
 }
 
-export function usePayments(movementId) {
+export function useCreditPayments(params) {
   return useQuery({
-    queryKey: ['inventory', 'payments', movementId],
-    queryFn: ({ signal }) => inventoryApi.fetchPayments(movementId, signal),
+    queryKey: ['inventory', 'credit-payments', params],
+    queryFn: ({ signal }) => inventoryApi.fetchCreditPayments(params, signal),
+    placeholderData: keepPreviousData,
   })
 }
 

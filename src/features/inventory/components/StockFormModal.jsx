@@ -13,6 +13,7 @@ export function StockFormModal({
   okDisabled,
   cancelText,
   danger,
+  width,
   form,
   save,
   onSaved,
@@ -35,6 +36,7 @@ export function StockFormModal({
   return (
     <Modal
       open
+      width={width}
       title={title}
       okText={okText}
       cancelText={cancelText}

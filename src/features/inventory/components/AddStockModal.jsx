@@ -41,6 +41,7 @@ const schema = z
     kind: z.string(),
     purchase_type: z.string().nullable(),
     initial_payment: amount,
+    payment_received_by: optionalText(100),
     quantity,
     expiry_date: requiredDate,
     batch_number: optionalText(50),
@@ -64,15 +65,28 @@ const schema = z
       return values.purchase_type !== 'credit' || cost === null || paid === null || paid <= cost
     }),
   )
+  .refine(
+    ...purchaseRule(
+      'payment_received_by',
+      'Enter who received the money',
+      (values) =>
+        values.purchase_type !== 'credit' ||
+        !(toPaisa(values.initial_payment) > 0n) ||
+        Boolean(values.payment_received_by),
+    ),
+  )
   // The server refuses payment details that do not belong to the entry.
-  .transform((values) => ({
-    ...values,
-    purchase_type: values.kind === 'received' ? values.purchase_type : null,
-    initial_payment:
-      values.kind === 'received' && values.purchase_type === 'credit'
-        ? values.initial_payment
-        : null,
-  }))
+  .transform((values) => {
+    const isPurchase = values.kind === 'received'
+    const paysNow =
+      isPurchase && values.purchase_type === 'credit' && toPaisa(values.initial_payment) > 0n
+    return {
+      ...values,
+      purchase_type: isPurchase ? values.purchase_type : null,
+      initial_payment: paysNow ? values.initial_payment : null,
+      payment_received_by: paysNow ? values.payment_received_by : null,
+    }
+  })
 
 export function AddStockModal({ product, onClose }) {
   const { message } = App.useApp()
@@ -83,6 +97,7 @@ export function AddStockModal({ product, onClose }) {
       kind: 'received',
       purchase_type: null,
       initial_payment: null,
+      payment_received_by: '',
       quantity: null,
       expiry_date: null,
       batch_number: '',
@@ -153,6 +168,14 @@ export function AddStockModal({ product, onClose }) {
                 hint="Leave empty if nothing is paid yet. Record later payments in Stock Movements."
               >
                 {(field) => <AmountInput {...field} />}
+              </FormField>
+              <FormField
+                control={form.control}
+                name="payment_received_by"
+                label="Received by"
+                hint="Name of the person who takes the money."
+              >
+                {(field) => <Input {...field} disabled={!(toPaisa(paidNow) > 0n)} />}
               </FormField>
             </FormColumns>
           )}
