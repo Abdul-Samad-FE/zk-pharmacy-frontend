@@ -57,7 +57,7 @@ export function SalesHistoryPage({ section }) {
     modal.confirm({
       title: `Delete invoice ${sale.number}?`,
       content:
-        'It moves to the Recycle Bin and leaves the sales reports. Its items go back into stock. A Super Admin can restore it.',
+       ' Are you sure you want to delete this?',
       okText: 'Delete',
       okButtonProps: { danger: true },
       onOk: () => deleteSale(sale),
