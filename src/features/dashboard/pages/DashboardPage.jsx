@@ -10,8 +10,8 @@ import { useAuth } from '../../auth/AuthContext'
 import { MOVEMENT_KINDS } from '../../inventory/movementKinds'
 import { ExpiryTag } from '../../products/components/ExpiryTag'
 import { StockLevel } from '../../products/components/StockLevel'
+import { KpiStrip } from '../components/KpiStrip'
 import { RowList } from '../components/RowList'
-import { SummaryStrip } from '../components/SummaryStrip'
 import { SystemStatus } from '../components/SystemStatus'
 import { useSummary } from '../hooks/useSummary'
 
@@ -24,47 +24,6 @@ const Widgets = styled.div`
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 `
-
-function figuresOf(summary, can) {
-  const products = (query = '') =>
-    can('products.view') ? `/inventory/products?is_active=true${query}` : undefined
-  const stock = (query = '') =>
-    can('inventory.view') ? `/inventory/stock${query}` : undefined
-  return [
-    { label: 'Total Products', value: summary.total_products, to: products() },
-    {
-      label: 'Surgical Products',
-      value: summary.surgical_products,
-      to: products('&product_type=surgical'),
-    },
-    { label: 'Other Products', value: summary.other_products, to: products('&product_type=other') },
-    { label: 'Total Stock (units)', value: summary.total_stock, to: stock() },
-    {
-      label: 'Low or Out of Stock',
-      value: summary.low_stock,
-      tone: 'warning',
-      to: stock('?stock_level=low_or_out'),
-    },
-    {
-      label: 'Expiry Warning',
-      value: summary.expiry_warning,
-      tone: 'warning',
-      to: stock('?expiry_status=warning'),
-    },
-    {
-      label: 'Expiry Danger',
-      value: summary.expiry_danger,
-      tone: 'danger',
-      to: stock('?expiry_status=danger'),
-    },
-    {
-      label: 'Expired',
-      value: summary.expired,
-      tone: 'danger',
-      to: stock('?expiry_status=expired'),
-    },
-  ]
-}
 
 function StockPanels({ summary }) {
   return (
@@ -108,21 +67,24 @@ function StockPanels({ summary }) {
   )
 }
 
+function StockAlerts() {
+  const summary = useSummary()
+  if (summary.isPending) return <Skeleton active />
+  if (summary.isError) return <ErrorState error={summary.error} onRetry={summary.refetch} />
+  return <StockPanels summary={summary.data} />
+}
+
 export function DashboardPage() {
   const { can } = useAuth()
-  const summary = useSummary()
-
   return (
     <>
-      <PageHeader title="Dashboard" description="Active products." extra={<SystemStatus />} />
-      {summary.isPending && <Skeleton active />}
-      {summary.isError && <ErrorState error={summary.error} onRetry={summary.refetch} />}
-      {summary.data && (
-        <>
-          <SummaryStrip figures={figuresOf(summary.data, can)} />
-          {can('inventory.view') && <StockPanels summary={summary.data} />}
-        </>
-      )}
+      <PageHeader
+        title="Dashboard"
+        description="Stock cost, sales and what needs attention."
+        extra={<SystemStatus />}
+      />
+      <KpiStrip />
+      {can('inventory.view') && <StockAlerts />}
     </>
   )
 }

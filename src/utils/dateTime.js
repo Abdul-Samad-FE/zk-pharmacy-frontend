@@ -19,6 +19,12 @@ export function pharmacyToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIMEZONE }).format(new Date())
 }
 
+/** The period from the first of this month to today at the pharmacy. */
+export function thisMonth() {
+  const today = pharmacyToday()
+  return { date_from: `${today.slice(0, 8)}01`, date_to: today }
+}
+
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   // A calendar date has no timezone, so it is read and shown as UTC to stay unchanged.
   timeZone: 'UTC',

@@ -1,4 +1,4 @@
-import { formatDate, pharmacyToday } from '../../utils/dateTime'
+import { formatDate, thisMonth } from '../../utils/dateTime'
 import { formatAmount } from '../../utils/money'
 import { formatChange, formatCount } from '../../utils/numbers'
 import { batchName } from '../inventory/movementKinds'
@@ -26,12 +26,6 @@ const typeColumn = {
 }
 
 const changeOrDash = (value) => (value === 0 ? '–' : formatChange(value))
-
-// This month, unless other dates are chosen.
-const thisMonth = () => {
-  const today = pharmacyToday()
-  return { date_from: `${today.slice(0, 8)}01`, date_to: today }
-}
 
 /** Address in the browser -> how the report is loaded and shown. */
 export const REPORTS = {

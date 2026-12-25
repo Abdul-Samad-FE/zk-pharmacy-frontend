@@ -52,12 +52,12 @@ test('an expired access token is renewed once and the requests repeated', async 
   const api = fakeApi({
     'POST /auth/refresh': () => session(adminUser, refreshes++ === 0 ? 'old' : 'new'),
   })
-  for (const key of ['GET /dashboard/summary', 'GET /health/ready']) {
+  for (const key of ['GET /dashboard/summary', 'GET /dashboard/kpis', 'GET /health/ready']) {
     api.handlers[key] = onlyNewToken(api.handlers[key])
   }
   renderApp('/')
   expect(await screen.findByText('System connected')).toBeInTheDocument()
-  expect(await screen.findByText('Surgical Products')).toBeInTheDocument()
+  expect(await screen.findByText('Total Stock Cost')).toBeInTheDocument()
   expect(refreshes).toBe(2)
 })
 

@@ -5,6 +5,8 @@ const post = async (url, values) => (await apiClient.post(url, values)).data
 
 export const fetchStock = (params, signal) => get('/inventory/stock', params, signal)
 
+export const fetchStockSummary = (signal) => get('/inventory/summary', undefined, signal)
+
 export const fetchBatches = ({ productId, ...params }, signal) =>
   get(`/inventory/products/${productId}/batches`, params, signal)
 

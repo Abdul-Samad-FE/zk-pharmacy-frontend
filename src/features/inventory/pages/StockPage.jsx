@@ -20,6 +20,7 @@ import { BatchesDrawer } from '../components/BatchesDrawer'
 import { CountModal } from '../components/CountModal'
 import { EditBatchModal } from '../components/EditBatchModal'
 import { RemoveStockModal } from '../components/RemoveStockModal'
+import { StockFigures } from '../components/StockFigures'
 import { useStock } from '../hooks/useInventory'
 
 const DIALOGS = {
@@ -88,6 +89,7 @@ export function StockPage() {
   return (
     <>
       <PageHeader title="Stock Overview" description="Active products and what is on the shelf." />
+      <StockFigures />
       <Panel flush>
         <FilterBar
           label="Search stock"

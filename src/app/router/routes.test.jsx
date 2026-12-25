@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 
-import { adminUser, failure, fakeApi, session } from '../../test/fakeApi'
+import { adminUser, failure, fakeApi, kpis, session } from '../../test/fakeApi'
 import { renderApp } from '../../test/renderApp'
 
 const doctor = {
@@ -69,19 +69,61 @@ test('opening a page without permission requests no data', async () => {
   expect(api.requests('GET /users')).toHaveLength(0)
 })
 
-test('dashboard shows API figures, linked to the matching stock', async () => {
-  fakeApi()
-  renderApp('/')
-  const figure = async (label) => (await screen.findByText(label)).nextSibling
-  expect(await figure('Expiry Warning')).toHaveTextContent('3')
-  expect(await figure('Total Stock (units)')).toHaveTextContent('1,250')
-  expect(within(await figure('Low or Out of Stock')).getByRole('link')).toHaveAttribute(
-    'href',
-    '/inventory/stock?stock_level=low_or_out',
+const figure = async (label) => (await screen.findByText(label)).parentElement
+
+test('dashboard shows cost and sales figures from the API', async () => {
+  const api = fakeApi()
+  renderApp('/?date_from=2026-11-01&date_to=2026-11-30')
+  expect(await figure('Total Stock Cost')).toHaveTextContent(/287,687\.95.*17 units with no cost/)
+  expect(await figure('Total Remaining Stock Cost')).toHaveTextContent(
+    /250,000\.50.*37,687\.45 is expired or on hold/,
   )
-  for (const name of ['Old gauze', 'Face masks', 'Bandage']) {
-    expect(screen.getByText(name)).toBeInTheDocument()
+  expect(await figure('Total Sales Count')).toHaveTextContent('1,204')
+  expect(await figure("Today's Sales")).toHaveTextContent('6')
+  expect(await figure('Monthly Sales')).toHaveTextContent('85')
+  expect(await figure('Sales Amount')).toHaveTextContent(/5,350\.00/)
+  expect(api.requests('GET /dashboard/kpis')[0].params).toEqual({
+    date_from: '2026-11-01',
+    date_to: '2026-11-30',
+  })
+  for (const label of ['Total Products', 'Total Stock Quantity', 'Low Stock Items']) {
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
   }
+  for (const name of ['Old gauze', 'Face masks', 'Bandage']) {
+    expect(await screen.findByText(name)).toBeInTheDocument()
+  }
+})
+
+test('the dashboard says when nothing is sold and leaves out what is not allowed', async () => {
+  const none = { total_count: 0, today_count: 0, month_count: 0, amount: '0.00', refunds: '0.00' }
+  fakeApi({
+    'GET /dashboard/kpis': {
+      ...kpis,
+      stock_cost: null,
+      sales: { sections: ['general'], ...none },
+    },
+  })
+  renderApp('/')
+  expect(await figure('Total Sales Count')).toHaveTextContent('No sales recorded yet')
+  expect(screen.queryByText('Total Stock Cost')).not.toBeInTheDocument()
+})
+
+test('stock figures are on Stock Overview, above the list they filter', async () => {
+  const api = fakeApi()
+  renderApp('/inventory/stock')
+  expect(await figure('Total Products')).toHaveTextContent('12')
+  expect(await figure('Total Stock Quantity')).toHaveTextContent('1,250')
+  expect(await figure('Medicine Stock')).toHaveTextContent('800')
+  expect(await figure('Surgical Stock')).toHaveTextContent('450')
+  expect(await figure('OT Stock')).toHaveTextContent('Not set up')
+  expect(await figure('Near Expiry Items')).toHaveTextContent('42 Danger, 3 Warning')
+  expect(await figure('Expired Stock Items')).toHaveTextContent('1')
+  await userEvent.click(within(await figure('Low Stock Items')).getByRole('link'))
+  await waitFor(() =>
+    expect(api.requests('GET /inventory/stock').at(-1).params).toMatchObject({
+      stock_level: 'low_or_out',
+    }),
+  )
 })
 
 test('the bell lists what needs attention', async () => {

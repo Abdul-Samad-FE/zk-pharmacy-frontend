@@ -103,11 +103,39 @@ export const movement = (id, extra) => ({
   ...extra,
 })
 
-export const summary = {
+export const kpis = {
+  today: '2026-12-25',
+  date_from: '2026-12-01',
+  date_to: '2026-12-25',
+  stock_cost: {
+    total: '287687.95',
+    remaining: '250000.50',
+    unusable: '37687.45',
+    units_without_cost: 17,
+  },
+  sales: {
+    sections: ['general', 'cesarean'],
+    total_count: 1204,
+    today_count: 6,
+    month_count: 85,
+    amount: '5350.00',
+    refunds: '0.00',
+  },
+}
+
+export const stockSummary = {
   total_products: 12,
-  surgical_products: 5,
-  other_products: 7,
   total_stock: 1250,
+  medicine_stock: 800,
+  surgical_stock: 450,
+  low_stock: 4,
+  expiry_warning: 3,
+  expiry_danger: 2,
+  near_expiry: 4,
+  expired: 1,
+}
+
+export const summary = {
   low_stock: 4,
   expiry_warning: 3,
   expiry_danger: 2,
@@ -136,6 +164,8 @@ export function fakeApi(overrides = {}) {
     'POST /auth/refresh': session(),
     'GET /health/ready': { status: 'ok' },
     'GET /dashboard/summary': summary,
+    'GET /dashboard/kpis': kpis,
+    'GET /inventory/summary': stockSummary,
     'GET /settings': {
       business_name: 'ZK Pharmacy',
       business_phone: null,

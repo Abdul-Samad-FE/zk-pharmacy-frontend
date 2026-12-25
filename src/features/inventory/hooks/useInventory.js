@@ -10,6 +10,13 @@ export function useStock(params) {
   })
 }
 
+export function useStockSummary() {
+  return useQuery({
+    queryKey: ['inventory', 'summary'],
+    queryFn: ({ signal }) => inventoryApi.fetchStockSummary(signal),
+  })
+}
+
 export function useBatches(params) {
   return useQuery({
     queryKey: ['inventory', 'batches', params],

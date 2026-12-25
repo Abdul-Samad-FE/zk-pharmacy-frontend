@@ -18,6 +18,7 @@ function useProductMutation(mutationFn) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['products'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['inventory'] }),
       ]),
   })
 }
