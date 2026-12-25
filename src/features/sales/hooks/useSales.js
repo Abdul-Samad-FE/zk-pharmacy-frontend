@@ -30,14 +30,15 @@ export function useSale(section, id) {
   })
 }
 
-function useSalesMutation(mutationFn) {
+/** For anything that changes a sale, and with it the stock. */
+export function useSalesMutation(mutationFn) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn,
     // Also after a failure, which can mean that the stock or prices shown are out of date.
     onSettled: () =>
       Promise.all(
-        ['sales', 'inventory', 'products', 'dashboard'].map((key) =>
+        ['sales', 'recycle-bin', 'inventory', 'products', 'dashboard'].map((key) =>
           queryClient.invalidateQueries({ queryKey: [key] }),
         ),
       ),
@@ -45,4 +46,5 @@ function useSalesMutation(mutationFn) {
 }
 
 export const useCreateSale = () => useSalesMutation(salesApi.createSale)
+export const useDeleteSale = () => useSalesMutation(salesApi.deleteSale)
 export const useReturnItems = () => useSalesMutation(salesApi.returnItems)

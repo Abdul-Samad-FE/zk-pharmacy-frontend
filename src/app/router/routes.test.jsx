@@ -39,6 +39,7 @@ test('administrator navigation, with no department, supplier or purchase entries
     'Users',
     'Roles & Permissions',
     'Activity History',
+    'Restore / Recycle Bin',
     'Settings',
   ])
 })

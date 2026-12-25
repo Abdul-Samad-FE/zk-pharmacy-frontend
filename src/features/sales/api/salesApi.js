@@ -10,5 +10,8 @@ export const fetchSellable = (section, search, signal) =>
 export const fetchSales = (section, params, signal) => get(base(section), params, signal)
 export const fetchSale = (section, id, signal) => get(`${base(section)}/${id}`, undefined, signal)
 export const createSale = ({ section, ...values }) => post(base(section), values)
+export const deleteSale = async ({ section, id }) => {
+  await apiClient.delete(`${base(section)}/${id}`)
+}
 export const returnItems = ({ section, id, ...values }) =>
   post(`${base(section)}/${id}/returns`, values)

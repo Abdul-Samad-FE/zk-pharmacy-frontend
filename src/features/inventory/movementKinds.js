@@ -5,6 +5,8 @@ export const MOVEMENT_KINDS = {
   returned: 'Returned',
   sold: 'Sold',
   sale_return: 'Returned by customer',
+  sale_deleted: 'Sale deleted',
+  sale_restored: 'Sale restored',
   issued: 'Issued',
   damaged: 'Damaged',
   expired: 'Expired',
@@ -18,7 +20,10 @@ export const MOVEMENT_GROUPS = {
   added: { label: 'Added Stock', kinds: ['received', 'opening', 'returned'] },
   counter: { label: 'Counter Stock', kinds: ['received'] },
   credit: { label: 'Credit Stock', kinds: ['received'] },
-  sold: { label: 'Sold Stock', kinds: ['sold', 'sale_return'] },
+  sold: {
+    label: 'Sold Stock',
+    kinds: ['sold', 'sale_return', 'sale_deleted', 'sale_restored'],
+  },
 }
 
 export const kindOptions = (...kinds) =>

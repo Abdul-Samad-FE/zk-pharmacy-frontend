@@ -14,6 +14,8 @@ const permissions = [
   'sales.create',
   'sales.discount',
   'sales.return',
+  'sales.delete',
+  'recycle_bin.manage',
   'cesarean.view',
   'cesarean.create',
   'cesarean.discount',

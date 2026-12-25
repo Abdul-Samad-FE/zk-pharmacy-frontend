@@ -8,6 +8,7 @@ import { DashboardPage } from '../../features/dashboard/pages/DashboardPage'
 import { MovementsPage } from '../../features/inventory/pages/MovementsPage'
 import { StockPage } from '../../features/inventory/pages/StockPage'
 import { ProductsPage } from '../../features/products/pages/ProductsPage'
+import { RecycleBinPage } from '../../features/recycleBin/pages/RecycleBinPage'
 import { ActivityPage } from '../../features/reports/pages/ActivityPage'
 import { ReportsPage } from '../../features/reports/pages/ReportsPage'
 import { RolesPage } from '../../features/roles/pages/RolesPage'
@@ -83,6 +84,13 @@ export const routes = [
             'Activity History',
             'activity.view',
             <ActivityPage />,
+            'Administration',
+          ),
+          page(
+            'admin/recycle-bin',
+            'Restore / Recycle Bin',
+            'recycle_bin.manage',
+            <RecycleBinPage />,
             'Administration',
           ),
           page('admin/settings', 'Settings', 'settings.view', <SettingsPage />, 'Administration'),

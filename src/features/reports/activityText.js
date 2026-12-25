@@ -11,6 +11,8 @@ const ACTIONS = {
   'product.updated': 'Edited a product',
   'role.updated': 'Changed permissions',
   'sale.created': 'Completed a sale',
+  'sale.deleted': 'Deleted a sale',
+  'sale.restored': 'Restored a sale',
   'sale.returned': 'Took back sold items',
   'settings.updated': 'Changed settings',
   'stock.payment_cancelled': 'Cancelled a credit stock payment',

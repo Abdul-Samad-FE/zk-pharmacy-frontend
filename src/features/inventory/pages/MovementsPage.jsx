@@ -19,8 +19,8 @@ import { useMovements } from '../hooks/useInventory'
 import { batchName, kindOptions, MOVEMENT_GROUPS, MOVEMENT_KINDS } from '../movementKinds'
 import { isPaid } from '../purchases'
 
-// Sales are corrected with a return in Sales History.
-const NOT_REVERSIBLE = ['reversal', 'sold', 'sale_return']
+// Sales are corrected in Sales History.
+const NOT_REVERSIBLE = ['reversal', ...MOVEMENT_GROUPS.sold.kinds]
 
 const TABS = [
   { key: 'all', label: 'All' },

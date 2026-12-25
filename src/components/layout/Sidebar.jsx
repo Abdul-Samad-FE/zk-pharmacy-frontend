@@ -12,6 +12,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
+  Trash2,
   Users,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
@@ -74,6 +75,10 @@ export function Sidebar({ onNavigate }) {
       ...allowed('users.view', item('/admin/users', 'Users', Users)),
       ...allowed('roles.view', item('/admin/roles', 'Roles & Permissions', ShieldCheck)),
       ...allowed('activity.view', item('/admin/activity', 'Activity History', ClipboardList)),
+      ...allowed(
+        'recycle_bin.manage',
+        item('/admin/recycle-bin', 'Restore / Recycle Bin', Trash2),
+      ),
       ...allowed('settings.view', item('/admin/settings', 'Settings', Settings)),
     ]),
   ].filter((entry) => entry.type !== 'group' || entry.children.length > 0)

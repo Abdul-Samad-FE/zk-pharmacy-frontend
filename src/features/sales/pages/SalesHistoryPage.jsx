@@ -1,4 +1,4 @@
-import { App, Button, Select } from 'antd'
+import { App, Button, Select, Space } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { DataTable } from '../../../components/common/DataTable'
@@ -11,7 +11,7 @@ import { formatDateTime } from '../../../utils/dateTime'
 import { formatAmount } from '../../../utils/money'
 import { toOptions } from '../../products/productOptions'
 import { SaleModal } from '../components/SaleModal'
-import { useSale, useSales } from '../hooks/useSales'
+import { useDeleteSale, useSale, useSales } from '../hooks/useSales'
 import { PAYMENT_METHODS } from '../paymentMethods'
 import { SECTIONS } from '../sections'
 
@@ -31,6 +31,7 @@ function OpenSale({ section, id, onClose }) {
 
 export function SalesHistoryPage({ section }) {
   const texts = SECTIONS[section]
+  const { message, modal } = App.useApp()
   const { filters, page, isFiltered, setFilter, setFilters, setPage } = useListFilters(
     'search',
     'payment_method',
@@ -39,6 +40,28 @@ export function SalesHistoryPage({ section }) {
   )
   const sales = useSales(section, { ...filters, page, page_size: 20 })
   const [openId, setOpenId] = useState(null)
+  const deletion = useDeleteSale()
+
+  const deleteSale = async ({ id, number }) => {
+    try {
+      await deletion.mutateAsync({ section, id })
+      message.success(`Invoice ${number} moved to the Recycle Bin`)
+      // The last row of a page leaves an empty page behind.
+      if (page > 1 && sales.data.items.length === 1) setPage(page - 1)
+    } catch (error) {
+      message.error(error.message)
+    }
+  }
+
+  const confirmDelete = (sale) =>
+    modal.confirm({
+      title: `Delete invoice ${sale.number}?`,
+      content:
+        'It moves to the Recycle Bin and leaves the sales reports. Its items go back into stock. A Super Admin can restore it.',
+      okText: 'Delete',
+      okButtonProps: { danger: true },
+      onOk: () => deleteSale(sale),
+    })
 
   const columns = [
     { title: 'Date', dataIndex: 'occurred_at', render: formatDateTime },
@@ -61,9 +84,25 @@ export function SalesHistoryPage({ section }) {
       title: 'Actions',
       key: 'actions',
       render: (_, sale) => (
-        <Button size="small" aria-label={`Open invoice ${sale.number}`} onClick={() => setOpenId(sale.id)}>
-          Open
-        </Button>
+        <Space size={4}>
+          <Button
+            size="small"
+            aria-label={`Open invoice ${sale.number}`}
+            onClick={() => setOpenId(sale.id)}
+          >
+            Open
+          </Button>
+          {sale.can_delete && (
+            <Button
+              size="small"
+              danger
+              aria-label={`Delete invoice ${sale.number}`}
+              onClick={() => confirmDelete(sale)}
+            >
+              Delete
+            </Button>
+          )}
+        </Space>
       ),
     },
   ]
