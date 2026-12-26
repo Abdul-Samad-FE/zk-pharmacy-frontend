@@ -17,6 +17,7 @@ import { SalesHistoryPage } from '../../features/sales/pages/SalesHistoryPage'
 import { SECTIONS } from '../../features/sales/sections'
 import { SettingsPage } from '../../features/settings/pages/SettingsPage'
 import { UsersPage } from '../../features/users/pages/UsersPage'
+import { VendorsPage } from '../../features/vendors/pages/VendorsPage'
 
 const page = (path, title, permission, element, group) => ({
   path,
@@ -74,6 +75,7 @@ export const routes = [
             <MovementsPage />,
             'Inventory',
           ),
+          page('inventory/vendors', 'Vendors', 'inventory.manage', <VendorsPage />, 'Inventory'),
           page('reports/:report?', 'Reports', 'reports.view', <ReportsPage />, 'Inventory'),
           ...sectionPages('general', 'Sales'),
           ...sectionPages('cesarean', 'Cesarean Section'),

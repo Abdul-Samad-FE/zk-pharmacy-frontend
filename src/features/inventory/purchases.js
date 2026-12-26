@@ -17,4 +17,7 @@ export const totalCost = (quantity, unitCost) => {
 
 export const rupees = (paisa) => (paisa === null ? null : fromPaisa(paisa))
 
+/** Stock received before vendors existed has none. */
+export const vendorName = (vendor) => vendor?.name ?? 'Not recorded'
+
 export const isPaid = (purchase) => toPaisa(purchase.balance) === 0n

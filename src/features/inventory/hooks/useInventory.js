@@ -47,7 +47,7 @@ function useStockMutation(mutationFn) {
     // Also after a failure: "not enough stock" means the figures shown are out of date.
     onSettled: () =>
       Promise.all(
-        ['inventory', 'products', 'dashboard'].map((key) =>
+        ['inventory', 'products', 'vendors', 'dashboard'].map((key) =>
           queryClient.invalidateQueries({ queryKey: [key] }),
         ),
       ),

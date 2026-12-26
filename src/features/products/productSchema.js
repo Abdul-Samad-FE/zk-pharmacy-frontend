@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { amount, optionalText, quantity, wholeNumber } from '../../utils/fields'
+import { amount, optionalText, wholeNumber } from '../../utils/fields'
+import { stockFields, withPurchaseRules } from '../inventory/stockSchema'
 
 const code = optionalText(50).regex(
   /^[A-Za-z0-9._/-]*$/,
@@ -12,24 +13,20 @@ export const editSchema = z.object({
   product_type: z.enum(['surgical', 'other'], 'Choose a type'),
   product_code: code.min(1, 'Enter a product code'),
   barcode: code,
+  // Products added earlier can be without one.
   purchase_price: amount,
   selling_price: amount.refine(Boolean, { message: 'Enter the selling price' }),
   minimum_stock: wholeNumber,
   description: optionalText(1000),
 })
 
-/** A new product can come with the stock already on the shelf. */
-export const createSchema = editSchema
-  .extend({
-    opening_quantity: quantity.nullable(),
-    batch_number: optionalText(50),
-    expiry_date: z.string().nullable(),
-  })
-  .refine((values) => values.opening_quantity || !(values.expiry_date || values.batch_number), {
-    path: ['opening_quantity'],
-    message: 'Enter how many units have this expiry date',
-  })
-  .refine((values) => values.expiry_date || !values.opening_quantity, {
-    path: ['expiry_date'],
-    message: 'Enter the expiry date',
-  })
+/** For users who may not add stock. */
+export const createSchema = editSchema.extend({
+  purchase_price: amount.refine(Boolean, { message: 'Enter the purchase price' }),
+})
+
+/** A new product comes with its first stock. The purchase price is what one unit cost. */
+export const createWithStockSchema = withPurchaseRules(
+  createSchema.extend(stockFields),
+  'purchase_price',
+)

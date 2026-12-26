@@ -19,6 +19,7 @@ function useProductMutation(mutationFn) {
         queryClient.invalidateQueries({ queryKey: ['products'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+        queryClient.invalidateQueries({ queryKey: ['vendors'] }),
       ]),
   })
 }

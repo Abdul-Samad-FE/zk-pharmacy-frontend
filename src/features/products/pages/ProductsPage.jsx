@@ -93,6 +93,16 @@ export function ProductsPage() {
       key: 'expiry',
       render: (_, product) => <ExpiryTag item={product} />,
     },
+    ...(canManage || canAddStock
+      ? [
+          {
+            title: 'Purchase price',
+            dataIndex: 'purchase_price',
+            align: 'right',
+            render: formatAmount,
+          },
+        ]
+      : []),
     { title: 'Selling price', dataIndex: 'selling_price', align: 'right', render: formatAmount },
     { title: 'Status', dataIndex: 'is_active', render: (active) => <StatusTag active={active} /> },
     ...(canManage || canAddStock
@@ -104,7 +114,7 @@ export function ProductsPage() {
     <>
       <PageHeader
         title="Products"
-        description="Add each product once. When more of it arrives, use Add stock."
+        description="Add each product once, with its first stock. When more of it arrives, use Add stock."
         extra={
           canManage && (
             <Button

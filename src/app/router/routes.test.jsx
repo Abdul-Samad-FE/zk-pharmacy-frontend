@@ -26,11 +26,12 @@ const shared = [
   'Stock Movements',
 ]
 
-test('administrator navigation, with no department, supplier or purchase entries', async () => {
+test('administrator navigation, with no department entries', async () => {
   fakeApi()
   renderApp('/')
   const labels = await navigationLabels()
   expect(labels.filter((label) => !shared.includes(label))).toEqual([
+    'Vendors',
     'Reports',
     'New Sale',
     'Sales History',
@@ -75,14 +76,21 @@ const figure = async (label) => (await screen.findByText(label)).parentElement
 test('dashboard shows cost and sales figures from the API', async () => {
   const api = fakeApi()
   renderApp('/?date_from=2026-11-01&date_to=2026-11-30')
-  expect(await figure('Total Stock Cost')).toHaveTextContent(/287,687\.95.*17 units with no cost/)
+  expect(await figure('Total Stock Cost')).toHaveTextContent(
+    /287,687\.95.*came in, 01 Dec 2026 to 25 Dec 2026, except 5 units with no cost/,
+  )
   expect(await figure('Total Remaining Stock Cost')).toHaveTextContent(
-    /250,000\.50.*37,687\.45 is expired or on hold/,
+    /250,000\.50.*37,687\.45 more is expired or on hold.*17 units with no cost/,
   )
   expect(await figure('Total Sales Count')).toHaveTextContent('1,204')
-  expect(await figure("Today's Sales")).toHaveTextContent('6')
-  expect(await figure('Monthly Sales')).toHaveTextContent('85')
-  expect(await figure('Sales Amount')).toHaveTextContent(/5,350\.00/)
+  expect(await figure("Today's Sales")).toHaveTextContent(/Sales6.*350\.00/)
+  expect(await figure('Monthly Sales')).toHaveTextContent(/Sales85.*5,350\.00.*40\.00 refunded/)
+  expect(await figure('Annual Sales')).toHaveTextContent(/Sales940.*61,200\.50.*in 2026/)
+  expect(screen.queryByText('Sales Amount')).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '940' })).toHaveAttribute(
+    'href',
+    '/reports/sales?date_from=2026-01-01&date_to=2026-12-25',
+  )
   expect(api.requests('GET /dashboard/kpis')[0].params).toEqual({
     date_from: '2026-11-01',
     date_to: '2026-11-30',
@@ -92,6 +100,11 @@ test('dashboard shows cost and sales figures from the API', async () => {
   expect(await figure('Outstanding Credit Balance')).toHaveTextContent(/600\.20/)
   expect(await figure("Today's Credit Payments")).toHaveTextContent(/100\.05/)
   expect(await figure('Monthly Credit Payments')).toHaveTextContent(/200\.10/)
+  // Money that was paid is green, and money that is owed is red.
+  const paid = async (label) => (await figure(label)).querySelector('dd').className === 'paid'
+  expect(await paid('Total Credit Paid')).toBe(true)
+  expect(await paid("Today's Credit Payments")).toBe(true)
+  expect(await paid('Outstanding Credit Balance')).toBe(false)
   for (const label of ['Total Products', 'Total Stock Quantity', 'Low Stock Items']) {
     expect(screen.queryByText(label)).not.toBeInTheDocument()
   }
@@ -101,13 +114,13 @@ test('dashboard shows cost and sales figures from the API', async () => {
 })
 
 test('the dashboard says when nothing is sold and leaves out what is not allowed', async () => {
-  const none = { total_count: 0, today_count: 0, month_count: 0, amount: '0.00', refunds: '0.00' }
+  const none = { count: 0, amount: '0.00', refunds: '0.00' }
   fakeApi({
     'GET /dashboard/kpis': {
       ...kpis,
       stock_cost: null,
       credit: null,
-      sales: { sections: ['general'], ...none },
+      sales: { sections: ['general'], total_count: 0, today: none, month: none, year: none },
     },
   })
   renderApp('/')

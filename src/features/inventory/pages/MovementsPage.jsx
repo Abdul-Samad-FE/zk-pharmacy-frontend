@@ -17,7 +17,7 @@ import { PurchaseTag } from '../components/PurchaseTag'
 import { ReverseModal } from '../components/ReverseModal'
 import { useMovements } from '../hooks/useInventory'
 import { batchName, kindOptions, MOVEMENT_GROUPS, MOVEMENT_KINDS } from '../movementKinds'
-import { isPaid } from '../purchases'
+import { isPaid, vendorName } from '../purchases'
 
 // Sales are corrected in Sales History.
 const NOT_REVERSIBLE = ['reversal', ...MOVEMENT_GROUPS.sold.kinds]
@@ -36,6 +36,7 @@ const amountColumn = (title, field) => ({
 })
 
 const PURCHASE_COLUMNS = [
+  { title: 'Vendor', dataIndex: 'vendor', render: vendorName },
   amountColumn('Total cost', 'total_cost'),
   amountColumn('Paid', 'paid'),
   amountColumn('Balance', 'balance'),
@@ -128,7 +129,9 @@ function Movements() {
       <Panel flush>
         <FilterBar
           label="Search movements"
-          placeholder="Product, batch or reference"
+          placeholder={
+            isPurchases ? 'Product, batch, vendor or reference' : 'Product, batch or reference'
+          }
           search={filters.search}
           onSearch={(value) => setFilter('search', value)}
         >

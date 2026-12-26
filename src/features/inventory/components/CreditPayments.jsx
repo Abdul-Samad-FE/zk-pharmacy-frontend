@@ -12,6 +12,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { ExportButton } from '../../reports/components/ExportButton'
 import { useCreditPayments } from '../hooks/useInventory'
 import { batchName } from '../movementKinds'
+import { vendorName } from '../purchases'
 import { CancelPaymentModal } from './CancelPaymentModal'
 
 const noteOf = (payment) =>
@@ -38,6 +39,7 @@ export function CreditPayments() {
     { title: 'Date', dataIndex: 'occurred_at', render: formatDateTime },
     { title: 'Product', dataIndex: ['product', 'name'] },
     { title: 'Batch', key: 'batch', render: (_, payment) => batchName(payment) },
+    { title: 'Vendor', dataIndex: 'vendor', render: vendorName },
     {
       title: 'Amount',
       dataIndex: 'amount',
@@ -78,7 +80,7 @@ export function CreditPayments() {
     <Panel flush>
       <FilterBar
         label="Search payments"
-        placeholder="Product, batch or receiver"
+        placeholder="Product, batch, vendor or receiver"
         search={filters.search}
         onSearch={(value) => setFilter('search', value)}
       >

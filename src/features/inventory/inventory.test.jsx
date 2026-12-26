@@ -12,6 +12,7 @@ import {
   product,
   session,
 } from '../../test/fakeApi'
+import { chooseVendor } from '../../test/chooseVendor'
 import { renderApp } from '../../test/renderApp'
 
 const rowOf = async (name) =>
@@ -63,6 +64,8 @@ test('adds stock and refreshes the list', async () => {
   expect(await dialog.findByText('Enter the expiry date')).toBeInTheDocument()
   expect(dialog.getByText('Choose counter or credit stock')).toBeInTheDocument()
   expect(dialog.getByText('Enter what one unit cost')).toBeInTheDocument()
+  expect(dialog.getByText('Choose the vendor')).toBeInTheDocument()
+  await chooseVendor(dialog)
   expect(api.requests('POST /inventory/stock-in')).toHaveLength(0)
   await userEvent.click(dialog.getByLabelText(/^Counter/))
   await userEvent.type(dialog.getByLabelText('Cost per unit'), '2.50')
@@ -74,6 +77,7 @@ test('adds stock and refreshes the list', async () => {
     product_id: 1,
     kind: 'received',
     purchase_type: 'counter',
+    vendor_id: 3,
     initial_payment: null,
     payment_received_by: null,
     quantity: 40,
@@ -203,6 +207,7 @@ test('credit stock takes a first payment, but not more than it cost', async () =
   await userEvent.type(dialog.getByLabelText('Quantity'), '3')
   await userEvent.type(dialog.getByLabelText('Expiry date'), '24 Mar 2030{Enter}')
   await userEvent.type(dialog.getByLabelText('Cost per unit'), '33.35')
+  await chooseVendor(dialog)
   await userEvent.click(dialog.getByLabelText(/^Credit/))
   const paidNow = dialog.getByLabelText('Paid now (optional)')
   await userEvent.type(paidNow, '100.06')
@@ -218,6 +223,7 @@ test('credit stock takes a first payment, but not more than it cost', async () =
   await waitFor(() =>
     expect(api.requests('POST /inventory/stock-in')[0].body).toMatchObject({
       purchase_type: 'credit',
+      vendor_id: 3,
       unit_cost: '33.35',
       initial_payment: '20.05',
       payment_received_by: 'Bilal',
@@ -242,6 +248,7 @@ const payment = (id, extra) => ({
   product: { id: 1, name: 'Surgical gloves', product_code: 'CODE-1' },
   batch_number: 'LOT-1',
   reference: null,
+  vendor: { id: 3, name: 'Lahore Medico' },
   counts: true,
   ...extra,
 })
@@ -297,6 +304,7 @@ test('payment records have their own tab with filters, export and cancelling', a
     'true',
   )
   expect(screen.getByText('Not recorded')).toBeInTheDocument()
+  expect(screen.getAllByText('Lahore Medico')).toHaveLength(2)
   expect(screen.getByText('Stock entry cancelled')).toBeInTheDocument()
   expect(api.requests('GET /inventory/credit-payments')[0].params).toEqual({
     movement_id: '1',

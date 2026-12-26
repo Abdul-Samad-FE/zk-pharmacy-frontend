@@ -4,26 +4,44 @@ import { useForm } from 'react-hook-form'
 import styled from 'styled-components'
 
 import { Form, FormField } from '../../../components/common/Form'
-import {
-  AmountInput,
-  DateInput,
-  FormColumns,
-  QuantityInput,
-} from '../../../components/common/inputs'
+import { AmountInput, FormColumns, QuantityInput } from '../../../components/common/inputs'
 import { useServerErrors } from '../../../hooks/useServerErrors'
 import { emptyToNull } from '../../../utils/fields'
 import { keepEnterInField } from '../../../utils/keyboard'
 import { formatCount } from '../../../utils/numbers'
 import { useAuth } from '../../auth/AuthContext'
+import { StockFields } from '../../inventory/components/StockFields'
+import { EMPTY_STOCK, stockFields } from '../../inventory/stockSchema'
 import { useCreateProduct, useUpdateProduct } from '../hooks/useProducts'
 import { PRODUCT_TYPES } from '../productOptions'
-import { createSchema, editSchema } from '../productSchema'
+import { createSchema, createWithStockSchema, editSchema } from '../productSchema'
 
 const FORM_ID = 'product-form'
 
 const StockNote = styled.div`
   margin-bottom: 16px;
 `
+
+const StockTitle = styled.h3`
+  margin: 0 0 12px;
+  padding-top: 16px;
+  border-top: 1px solid ${({ theme }) => theme.color.border};
+  color: ${({ theme }) => theme.color.navy};
+  font-size: 15px;
+`
+
+// The server names the cost after the stock entry, where it is the same as this price.
+const ALIASES = { unit_cost: 'purchase_price' }
+
+/** The API takes the first stock as one part of the product. */
+function toRequest(values) {
+  const entries = Object.entries(values)
+  const isStock = ([field]) => field in stockFields
+  return {
+    ...Object.fromEntries(entries.filter((entry) => !isStock(entry))),
+    stock: Object.fromEntries(entries.filter(isStock)),
+  }
+}
 
 const typeOptions = Object.entries(PRODUCT_TYPES).map(([value, label]) => ({ value, label }))
 
@@ -37,8 +55,9 @@ export function ProductFormModal({ product, onAddStock, onClose }) {
   const create = useCreateProduct()
   const update = useUpdateProduct()
   const withStock = !product && can('inventory.manage')
+  const newSchema = withStock ? createWithStockSchema : createSchema
   const form = useForm({
-    resolver: zodResolver(product ? editSchema : createSchema),
+    resolver: zodResolver(product ? editSchema : newSchema),
     defaultValues: {
       name: product?.name ?? '',
       product_type: product?.product_type,
@@ -48,15 +67,17 @@ export function ProductFormModal({ product, onAddStock, onClose }) {
       selling_price: product?.selling_price ?? null,
       minimum_stock: product?.minimum_stock ?? 0,
       description: product?.description ?? '',
-      ...(!product && { opening_quantity: null, batch_number: '', expiry_date: null }),
+      ...(withStock && EMPTY_STOCK),
     },
   })
-  const { formError, run } = useServerErrors(form)
+  const { formError, run } = useServerErrors(form, ALIASES)
 
   const onSubmit = async (values) => {
     const body = emptyToNull(values)
     const saved = await run(() =>
-      product ? update.mutateAsync({ id: product.id, ...body }) : create.mutateAsync(body),
+      product
+        ? update.mutateAsync({ id: product.id, ...body })
+        : create.mutateAsync(withStock ? toRequest(body) : body),
     )
     if (saved) {
       message.success(product ? 'Product updated' : 'Product added')
@@ -123,47 +144,36 @@ export function ProductFormModal({ product, onAddStock, onClose }) {
           >
             {(field) => <Input {...field} onKeyDown={keepEnterInField} />}
           </FormField>
-          <FormField control={form.control} name="selling_price" label="Selling price">
+          <FormField
+            control={form.control}
+            name="purchase_price"
+            label={product ? 'Purchase price (optional)' : 'Purchase price'}
+            hint="What one unit costs you."
+          >
             {(field) => <AmountInput {...field} />}
           </FormField>
           <FormField
             control={form.control}
-            name="purchase_price"
-            label="Purchase price (optional)"
+            name="selling_price"
+            label="Selling price"
+            hint="What the customer pays for one unit."
           >
             {(field) => <AmountInput {...field} />}
           </FormField>
-          {withStock && (
-            <>
-              <FormField
-                control={form.control}
-                name="opening_quantity"
-                label="Quantity in stock now (optional)"
-                hint="Only stock you already have. For a new purchase, save first, then use Add stock."
-              >
-                {(field) => <QuantityInput {...field} />}
-              </FormField>
-              <FormField
-                control={form.control}
-                name="expiry_date"
-                label="Expiry date of this stock"
-                hint="Needed when you enter a quantity."
-              >
-                {(field) => <DateInput {...field} />}
-              </FormField>
-              <FormField
-                control={form.control}
-                name="batch_number"
-                label="Batch number (optional)"
-              >
-                {(field) => <Input {...field} onKeyDown={keepEnterInField} />}
-              </FormField>
-            </>
-          )}
         </FormColumns>
         <FormField control={form.control} name="description" label="Description (optional)">
           {(field) => <Input.TextArea {...field} rows={2} />}
         </FormField>
+        {withStock && (
+          <section aria-labelledby="first-stock">
+            <StockTitle id="first-stock">Stock details</StockTitle>
+            <StockFields
+              control={form.control}
+              kinds={['received', 'opening']}
+              costField="purchase_price"
+            />
+          </section>
+        )}
       </Form>
     </Modal>
   )

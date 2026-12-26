@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   Trash2,
+  Truck,
   Users,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
@@ -61,6 +62,7 @@ export function Sidebar({ onNavigate }) {
         item('/inventory/stock', 'Stock Overview', Boxes),
         item('/inventory/movements', 'Stock Movements', ArrowLeftRight),
       ),
+      ...allowed('inventory.manage', item('/inventory/vendors', 'Vendors', Truck)),
       ...allowed('reports.view', item('/reports', 'Reports', ChartNoAxesColumn)),
     ]),
     group('Sales', [

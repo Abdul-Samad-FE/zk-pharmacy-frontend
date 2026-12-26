@@ -8,8 +8,13 @@ const Problem = styled.div`
 
 /** Ant Design layout around a React Hook Form form. `error` is a form-level message. */
 export function Form({ id, onSubmit, error, children }) {
+  const submit = (event) => {
+    // A dialog opened from inside a form must not submit that form too.
+    event.stopPropagation()
+    onSubmit(event)
+  }
   return (
-    <form id={id} noValidate onSubmit={onSubmit}>
+    <form id={id} noValidate onSubmit={submit}>
       {error && (
         <Problem role="alert">
           <Alert type="error" showIcon title={error} />

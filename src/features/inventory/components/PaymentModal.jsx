@@ -17,7 +17,7 @@ import { createRequestKeys } from '../../../utils/randomKey'
 import { useAuth } from '../../auth/AuthContext'
 import { useRecordPayment } from '../hooks/useInventory'
 import { batchName } from '../movementKinds'
-import { isPaid } from '../purchases'
+import { isPaid, vendorName } from '../purchases'
 import { StockFormModal } from './StockFormModal'
 
 const WIDTH = 640
@@ -50,6 +50,8 @@ function PurchaseSummary({ movement, onClose }) {
         <span>
           {formatCount(movement.quantity)} units at {formatAmount(movement.unit_cost)} each,{' '}
           {batchName(movement)}, {formatDateTime(movement.occurred_at)}
+          <br />
+          Vendor: {vendorName(movement.vendor)}
         </span>
         {type === 'credit' && (
           <Link

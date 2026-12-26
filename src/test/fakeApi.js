@@ -85,6 +85,16 @@ export const batch = (id, extra) => ({
   ...extra,
 })
 
+export const vendor = (id, name, extra) => ({
+  id,
+  name,
+  address: null,
+  is_active: true,
+  outstanding: '0.00',
+  can_delete: true,
+  ...extra,
+})
+
 export const movement = (id, extra) => ({
   id,
   occurred_at: '2026-12-24T20:30:00Z',
@@ -99,6 +109,7 @@ export const movement = (id, extra) => ({
   unit_cost: '90.00',
   purchase_type: null,
   purchase: null,
+  vendor: null,
   reference: null,
   note: null,
   user_name: 'Test Admin',
@@ -121,7 +132,8 @@ export const kpis = {
   date_from: '2026-12-01',
   date_to: '2026-12-25',
   stock_cost: {
-    total: '287687.95',
+    incoming: '287687.95',
+    incoming_without_cost: 5,
     remaining: '250000.50',
     unusable: '37687.45',
     units_without_cost: 17,
@@ -130,10 +142,9 @@ export const kpis = {
   sales: {
     sections: ['general', 'cesarean'],
     total_count: 1204,
-    today_count: 6,
-    month_count: 85,
-    amount: '5350.00',
-    refunds: '0.00',
+    today: { count: 6, amount: '350.00', refunds: '0.00' },
+    month: { count: 85, amount: '5350.00', refunds: '40.00' },
+    year: { count: 940, amount: '61200.50', refunds: '0.00' },
   },
 }
 
@@ -193,6 +204,7 @@ export function fakeApi(overrides = {}) {
     'GET /inventory/stock': pageOf(product(1, 'Surgical gloves')),
     'GET /inventory/products/1/batches': [batch(1)],
     'GET /inventory/movements': pageOf(movement(1)),
+    'GET /vendors': pageOf(vendor(3, 'Lahore Medico', { address: '12 Mall Road' })),
     ...overrides,
   }
   apiClient.defaults.adapter = async (config) => {

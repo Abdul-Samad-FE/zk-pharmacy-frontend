@@ -59,27 +59,37 @@ const Grid = styled.dl`
   }
 
   dd.danger,
-  &.loan dt,
   &.loan dd:not(.hint) {
     color: ${({ theme }) => theme.color.danger};
+  }
+
+  &.loan dd.paid {
+    color: ${({ theme }) => theme.color.success};
+  }
+
+  dd.amount {
+    margin-top: 0;
+    font-size: 16px;
   }
 `
 
 /**
  * Headline figures: numbers, or text for amounts. `tone` colours a number above zero.
- * `loan` shows all of them in red, to set borrowed money apart.
+ * `loan` shows the numbers in red, to set borrowed money apart, or in green if `paid`.
+ * `amount` is a second number, such as the money that belongs to a count.
  */
 export function SummaryStrip({ figures, columns = 4, loan = false }) {
   return (
     <Grid $columns={columns} className={loan ? 'loan' : undefined}>
-      {figures.map(({ label, value, tone, to, hint }) => {
+      {figures.map(({ label, value, amount, tone, paid, to, hint }) => {
         const text = typeof value === 'number' ? formatCount(value) : value
         return (
           <div key={label}>
             <dt>{label}</dt>
-            <dd className={value > 0 ? tone : undefined}>
+            <dd className={paid ? 'paid' : value > 0 ? tone : undefined}>
               {to ? <Link to={to}>{text}</Link> : text}
             </dd>
+            {amount && <dd className="amount">{amount}</dd>}
             {hint && <dd className="hint">{hint}</dd>}
           </div>
         )

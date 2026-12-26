@@ -22,6 +22,9 @@ const ACTIONS = {
   'user.password_reset': 'Reset a password',
   'user.super_admin_created': 'Created the Super Admin',
   'user.updated': 'Edited a user',
+  'vendor.created': 'Added a vendor',
+  'vendor.deleted': 'Deleted a vendor',
+  'vendor.updated': 'Edited a vendor',
 }
 
 export function actionText(action) {
